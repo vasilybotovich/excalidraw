@@ -51,6 +51,11 @@
 - **WHEN** загружается приватная сборка
 - **THEN** она не запускает Firebase/rooms, scene localStorage и service worker, но сохраняет импорт .excalidrawlib и возврат из каталога
 
+#### Scenario: Шрифты без внешнего CDN
+
+- **WHEN** редактор открывается в приватной сборке
+- **THEN** URL встроенных шрифтов остаются на том же origin; внешний fallback esm.sh не запрашивается, а обычная upstream-сборка сохраняет своё прежнее поведение
+
 ### Requirement: Путь развёртывания
 
 Приватная сборка SHALL поддерживать изолированные stage/prod origin с base / и опциональный legacy base /draw/ через явные сборочные параметры без абсолютных upstream URL.

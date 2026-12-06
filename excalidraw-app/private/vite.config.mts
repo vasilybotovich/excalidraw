@@ -15,6 +15,7 @@ export default defineConfig({
   base,
   publicDir: false,
   envDir: path.join(root, "__no_upstream_dotenv__"), // never read upstream .env files
+  define: { "import.meta.env.PRIVATE_DRAW": JSON.stringify(true) },
   resolve: { conditions: ["excalidraw-source"] },
   plugins: [react(), svgr()],
   build: {

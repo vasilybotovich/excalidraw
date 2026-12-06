@@ -256,8 +256,11 @@ export class ExcalidrawFontFace {
       });
     }
 
-    // fallback url for bundled fonts
-    urls.push(new URL(assetUrl, ExcalidrawFontFace.ASSETS_FALLBACK_URL));
+    // The private editor serves fonts locally and must never probe the CDN.
+    // Keep the upstream fallback for all ordinary package/app builds.
+    if (!import.meta.env.PRIVATE_DRAW) {
+      urls.push(new URL(assetUrl, ExcalidrawFontFace.ASSETS_FALLBACK_URL));
+    }
 
     return urls;
   }

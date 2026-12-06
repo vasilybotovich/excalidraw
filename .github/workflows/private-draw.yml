@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "excalidraw-app/private/**"
+      - "packages/excalidraw/fonts/**"
       - "excalidraw-app/package.json"
       - "Dockerfile.private*"
       - "pnpm-lock.yaml"

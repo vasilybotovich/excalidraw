@@ -1,9 +1,15 @@
 html,
-body,
-#root {
+body {
   height: 100%;
   margin: 0;
   font: 15px system-ui, sans-serif;
+  color: #20242d;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-width: 0;
 }
 button,
 input {
@@ -12,36 +18,45 @@ input {
 button {
   cursor: pointer;
 }
-header {
+#root > header {
   box-sizing: border-box;
   min-height: 54px;
   padding: 8px 14px;
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #f5f5f7;
+  background: #f3f5f9;
+  border-bottom: 1px solid #dfe3eb;
   position: relative;
   z-index: 10;
 }
-header strong {
+#root > header strong {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-main {
+#root > main {
+  box-sizing: border-box;
+  width: 100%;
   max-width: 760px;
   margin: 32px auto;
   padding: 16px;
+  overflow: auto;
 }
-li {
+#root > main li {
   margin: 12px 0;
   display: flex;
   gap: 12px;
   align-items: center;
 }
-li span {
+#root > main li span {
   flex: 1;
 }
 .editor {
-  height: calc(100% - 54px);
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
 }
 .error {
   color: #aa2020;
@@ -57,4 +72,69 @@ button:disabled {
 .library-menu-browse-button,
 .library-menu [data-testid="lib-dropdown--remove"] {
   display: none !important;
+}
+
+#root > main input[name="boardName"] {
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #dfe3eb;
+  border-radius: 10px;
+}
+#root > main button,
+#root > header button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #dfe3eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #2c439c;
+}
+#root > main form button {
+  background: #2c439c;
+  color: #fff;
+  border-color: #2c439c;
+}
+#root > main li {
+  border: 1px solid #dfe3eb;
+  border-radius: 12px;
+  padding: 12px;
+}
+@media (max-width: 700px) {
+  #root > header {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+  }
+  #root > header strong {
+    flex: 1 1 100%;
+    white-space: nowrap;
+  }
+  #root > header label {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+  #root > header input[type="file"] {
+    max-width: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+  #root > header button {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #root > main {
+    margin: 14px auto;
+    padding: 12px;
+  }
+  #root > main form {
+    display: grid;
+    gap: 8px;
+  }
+  #root > main li {
+    flex-wrap: wrap;
+  }
 }
