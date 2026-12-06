@@ -131,13 +131,19 @@ export function PrivateApp() {
       const current = generation.current;
       try {
         const result = await client.list();
-        if (current !== generation.current || userId.current !== client.identity.userId) {
+        if (
+          current !== generation.current ||
+          userId.current !== client.identity.userId
+        ) {
           return;
         }
         setItems(result.items);
         setError("");
       } catch (e) {
-        if (current !== generation.current || userId.current !== client.identity.userId) {
+        if (
+          current !== generation.current ||
+          userId.current !== client.identity.userId
+        ) {
           return;
         }
         setError(message(e));

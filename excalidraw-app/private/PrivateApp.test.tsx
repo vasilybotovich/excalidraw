@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { afterEach, expect, test, vi } from "vitest";
 import {
@@ -151,8 +152,11 @@ test("deleting an uploaded image removes its tombstone and file reference", asyn
 });
 
 test("private entrypoint loads local font base without inline script", () => {
-  const html = readFileSync("private/index.html", "utf8");
-  const entry = readFileSync("private/main.tsx", "utf8");
+  const dir = existsSync(join(process.cwd(), "private/index.html"))
+    ? join(process.cwd(), "private")
+    : join(process.cwd(), "excalidraw-app/private");
+  const html = readFileSync(join(dir, "index.html"), "utf8");
+  const entry = readFileSync(join(dir, "main.tsx"), "utf8");
   expect(html).not.toMatch(/<script(?![^>]*src=)[^>]*>/i);
   expect(entry).toContain(
     "window.EXCALIDRAW_ASSET_PATH = import.meta.env.BASE_URL",
