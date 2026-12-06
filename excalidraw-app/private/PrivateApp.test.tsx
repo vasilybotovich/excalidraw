@@ -17,8 +17,38 @@ import { prepareScene, restoreFiles } from "./files";
 import { DrawApi } from "./api";
 
 vi.mock("@excalidraw/excalidraw", () => ({
-  Excalidraw: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="editor">Редактор{children}</div>
+  Excalidraw: ({
+    children,
+    theme,
+    onThemeChange,
+    onChange,
+  }: {
+    children: React.ReactNode;
+    theme: string;
+    onThemeChange: (theme: "light" | "dark") => void;
+    onChange: (
+      elements: never[],
+      state: { viewBackgroundColor: string },
+      files: {},
+    ) => void;
+  }) => (
+    <div data-testid="editor" data-theme={theme}>
+      Редактор
+      <button
+        onClick={() => onThemeChange(theme === "light" ? "dark" : "light")}
+      >
+        Сменить тему
+      </button>
+      <button
+        onClick={() => {
+          onChange([], { viewBackgroundColor: "#fff" }, {});
+          onChange([], { viewBackgroundColor: "#eee" }, {});
+        }}
+      >
+        Изменить сцену
+      </button>
+      {children}
+    </div>
   ),
   MainMenu: Object.assign(
     ({ children }: { children: React.ReactNode }) => <nav>{children}</nav>,
@@ -70,6 +100,7 @@ vi.mock("@excalidraw/excalidraw/data/blob", () => ({
 }));
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 test("account change removes old scene before showing new boards", async () => {
@@ -180,12 +211,12 @@ test("inline rename updates the same board with CAS; requests only for owner", a
         );
       }
       if (url.endsWith("/admin/requests")) {
-        return new Response(JSON.stringify({ items: [{}, {}] }));
+        return new Response(JSON.stringify({ items: [{}, {}], count: 53 }));
       }
       if (url.endsWith("/boards")) {
         return new Response(JSON.stringify({ items: [board] }));
       }
-      if (url.endsWith("/boards/" + id)) {
+      if (url.endsWith(`/boards/${id}`)) {
         if (init?.method === "PATCH") {
           const change = JSON.parse(init.body as string);
           expect(change).toEqual({ expectedRevision: 3, name: "Новое имя" });
@@ -203,7 +234,21 @@ test("inline rename updates the same board with CAS; requests only for owner", a
   await screen.findByText("Исходная");
   fireEvent.click(screen.getByText("Открыть"));
   await screen.findByTestId("editor");
-  await screen.findByText("Заявки: 2");
+  const admin = await screen.findByRole("link", { name: "Заявки: 53" });
+  expect(admin.getAttribute("href")).toBe("/admin");
+  expect(admin.tabIndex).toBe(0);
+  admin.focus();
+  expect(document.activeElement).toBe(admin);
+  fireEvent.keyDown(admin, { key: "Enter" });
+  fireEvent.click(screen.getByText("Сменить тему"));
+  expect(screen.getByTestId("editor").getAttribute("data-theme")).toBe("dark");
+  expect(document.documentElement.dataset.privateTheme).toBe("dark");
+  expect(localStorage.getItem("private-draw-theme")).toBe("dark");
+  fireEvent.click(screen.getByText("К списку досок"));
+  expect(document.documentElement.dataset.privateTheme).toBe("dark");
+  fireEvent.click(await screen.findByText("Открыть"));
+  await screen.findByTestId("editor");
+  expect(screen.getByTestId("editor").getAttribute("data-theme")).toBe("dark");
   fireEvent.click(screen.getByRole("button", { name: "Переименовать доску" }));
   fireEvent.keyDown(screen.getByRole("textbox", { name: "Название доски" }), {
     key: "Escape",
@@ -216,6 +261,15 @@ test("inline rename updates the same board with CAS; requests only for owner", a
   fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
   await screen.findByText("Новое имя");
   expect(calls.filter(({ init }) => init?.method === "PATCH")).toHaveLength(1);
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  fireEvent.click(screen.getByText("Изменить сцену"));
+  fireEvent.click(screen.getByText("К списку досок"));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId("editor")).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "Заявки: 53" }));
+  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(screen.getByTestId("editor")).toBeTruthy();
   expect(
     calls.filter(({ url }) => url.endsWith("/admin/requests")),
   ).toHaveLength(1);

@@ -22,6 +22,9 @@ export class SaveQueue {
   get dirty() {
     return this.counter !== this.savedCounter;
   }
+  get pending() {
+    return this.dirty || this.busy;
+  }
   change(scene: Scene) {
     if (this.stopped) {
       return;

@@ -179,3 +179,108 @@ button:disabled {
   color: var(--color-on-surface);
   font-weight: 600;
 }
+
+/* Catalog shell shares the editor's violet accent and follows its theme. */
+:root {
+  color-scheme: light;
+  --private-page: #f8f8f8;
+  --private-surface: #fff;
+  --private-ink: #1e1e1e;
+  --private-muted: #5b5b66;
+  --private-line: #dedee3;
+  --private-accent: #6965db;
+  --private-on-accent: #fff;
+}
+:root[data-private-theme="dark"] {
+  color-scheme: dark;
+  --private-page: #121212;
+  --private-surface: #232329;
+  --private-ink: #f1f1f1;
+  --private-muted: #b8b8c2;
+  --private-line: #404049;
+  --private-accent: #a8a5ff;
+  --private-on-accent: #171723;
+}
+html,
+body {
+  background: var(--private-page);
+  color: var(--private-ink);
+  font-family: "Assistant", "Segoe UI", system-ui, sans-serif;
+}
+#root > header {
+  background: var(--private-surface);
+  border-color: var(--private-line);
+}
+#root > main {
+  max-width: 960px;
+  margin: 32px auto;
+  padding: 24px;
+}
+#root > main h1 {
+  font-size: clamp(26px, 4vw, 36px);
+  letter-spacing: -0.03em;
+  margin: 0 0 4px;
+}
+#root > main .catalog-intro {
+  color: var(--private-muted);
+  margin: 0 0 24px;
+}
+#root > main form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#root > main form input {
+  flex: 1 1 230px;
+}
+#root > main ul {
+  padding: 0;
+  list-style: none;
+}
+#root > main li {
+  background: var(--private-surface);
+  border-color: var(--private-line);
+}
+#root > main li span {
+  min-width: 150px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+#root > main input[name="boardName"] {
+  background: var(--private-surface);
+  color: var(--private-ink);
+  border-color: var(--private-line);
+}
+#root > main button,
+#root > header button {
+  background: var(--private-surface);
+  color: var(--private-accent);
+  border-color: var(--private-line);
+}
+#root > main form button {
+  background: var(--private-accent);
+  color: var(--private-on-accent);
+  border-color: var(--private-accent);
+}
+#root :is(button, input, a):focus-visible {
+  outline: 2px solid var(--private-accent);
+  outline-offset: 3px;
+}
+#root > .error {
+  margin: 8px 16px;
+}
+@media (max-width: 700px) {
+  #root > main {
+    margin: 12px auto;
+    padding: 16px;
+  }
+  #root > main form {
+    display: grid;
+  }
+  #root > main li span {
+    flex-basis: 100%;
+  }
+  #root > main li button {
+    flex: 1 1 auto;
+  }
+}

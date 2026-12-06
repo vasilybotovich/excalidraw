@@ -80,7 +80,7 @@ export class DrawApi {
     return response.json();
   }
   requests() {
-    return this.request<{ items: unknown[] }>("/admin/requests");
+    return this.request<{ items: unknown[]; count: number }>("/admin/requests");
   }
   list() {
     return this.request<{ items: Summary[] }>("/boards");

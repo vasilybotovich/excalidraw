@@ -43,7 +43,37 @@ const message = (error: unknown) =>
       )[error.status] || "Ошибка запроса"
     : "Сеть недоступна или запрос не выполнен";
 type OpenBoard = { board: Board; files: BinaryFiles };
+type Theme = "light" | "dark";
+const themeKey = "private-draw-theme";
+const initialTheme = (): Theme => {
+  try {
+    const saved = window.localStorage.getItem(themeKey);
+    if (saved === "light" || saved === "dark") {
+      return saved;
+    }
+  } catch {
+    /* Storage can be disabled. */
+  }
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+};
 export function PrivateApp() {
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const changeTheme = (next: Theme) => {
+    setTheme(next);
+    try {
+      window.localStorage.setItem(themeKey, next);
+    } catch {
+      /* Storage can be disabled. */
+    }
+  };
+  useEffect(() => {
+    document.documentElement.dataset.privateTheme = theme;
+    return () => {
+      delete document.documentElement.dataset.privateTheme;
+    };
+  }, [theme]);
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [access, setAccess] = useState("Проверяем доступ…");
   const [items, setItems] = useState<Summary[]>([]);
@@ -81,7 +111,6 @@ export function PrivateApp() {
     setItems([]);
     setStatus("Сохранено");
     setRenaming(false);
-    setRequestCount(null);
   }, []);
   const check = useCallback(async () => {
     const request = ++checkSequence.current;
@@ -95,6 +124,7 @@ export function PrivateApp() {
         (userId.current !== next.userId || next.status !== "approved")
       ) {
         clear();
+        setRequestCount(null);
       }
       userId.current = next.userId;
       setIdentity(next);
@@ -189,9 +219,9 @@ export function PrivateApp() {
     let active = true;
     void api
       .requests()
-      .then(({ items }) => {
+      .then(({ count }) => {
         if (active && userId.current === api.identity.userId) {
-          setRequestCount(items.length);
+          setRequestCount(count);
         }
       })
       .catch(() => {
@@ -242,11 +272,13 @@ export function PrivateApp() {
     queue.current = save;
     setOpen({ board, files: binary });
   };
+  const mayLeave = () =>
+    !queue.current?.pending ||
+    window.confirm(
+      "Сохранение ещё не завершено. Выйти без сохранения изменений?",
+    );
   const back = () => {
-    if (
-      queue.current?.dirty &&
-      !window.confirm("Есть несохранённые изменения. Выйти без сохранения?")
-    ) {
+    if (!mayLeave()) {
       return;
     }
     clear();
@@ -367,6 +399,8 @@ export function PrivateApp() {
         <div className="editor" key={open.board.id}>
           <Excalidraw
             langCode="ru-RU"
+            theme={theme}
+            onThemeChange={changeTheme}
             initialData={{
               elements: open.board.scene
                 .elements as ExcalidrawInitialDataState["elements"],
@@ -485,7 +519,16 @@ export function PrivateApp() {
                 </MainMenu.ItemLink>
                 {identity.isOwner && (
                   <MainMenu.ItemCustom className="private-menu-status">
-                    <span>Заявки: {requestCount ?? "—"}</span>
+                    <a
+                      href={`${import.meta.env.BASE_URL}admin`}
+                      onClick={(event) => {
+                        if (!mayLeave()) {
+                          event.preventDefault();
+                        }
+                      }}
+                    >
+                      Заявки: {requestCount ?? "—"}
+                    </a>
                   </MainMenu.ItemCustom>
                 )}
                 <MainMenu.Item onSelect={() => void check()}>
@@ -509,6 +552,9 @@ export function PrivateApp() {
       ) : (
         <main>
           <h1>Мои доски</h1>
+          <p className="catalog-intro">
+            Ваше пространство для идей и набросков.
+          </p>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -536,7 +582,10 @@ export function PrivateApp() {
             />
             <button disabled={busy}>Создать доску</button>
           </form>
-          <ul>
+          {!items.length && (
+            <p role="status">Пока нет досок. Создайте первую выше.</p>
+          )}
+          <ul className="board-list">
             {items.map((item) => (
               <li key={item.id}>
                 <span>{item.name}</span>
