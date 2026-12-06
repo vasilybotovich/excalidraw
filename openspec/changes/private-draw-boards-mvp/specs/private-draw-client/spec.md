@@ -42,8 +42,12 @@
 - **THEN** она не запускает Firebase/rooms, scene localStorage и service worker, но сохраняет импорт .excalidrawlib и возврат из каталога
 
 ### Requirement: Путь развёртывания
-Одна приватная сборка SHALL поддерживать stage base /draw/ и production base / через явные сборочные параметры без абсолютных upstream URL.
+Приватная сборка SHALL поддерживать изолированные stage/prod origin с base / и опциональный legacy base /draw/ через явные сборочные параметры без абсолютных upstream URL.
 
-#### Scenario: Stage assets
-- **WHEN** создаётся stage сборка
-- **THEN** пути JS/CSS/API начинаются с /draw/ и не обращаются к /api/v1/draw вне gateway
+#### Scenario: Isolated stage assets
+- **WHEN** создаётся сборка для https://draw-stage.153-76-166-234.nip.io/
+- **THEN** пути JS/CSS начинаются с /assets/, API — с /api/v1/draw на том же origin
+
+#### Scenario: Legacy base
+- **WHEN** явно задан base /draw/
+- **THEN** пути JS/CSS/API начинаются с /draw/ без обхода gateway

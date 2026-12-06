@@ -1,6 +1,6 @@
 ## Context
 
-Upstream SPA смешивает восстановление localStorage, Firebase и PWA. Контракт v1: сайт `project/contracts/draw-api-v1.md` — источник истины; design сайта содержит прежнее несовместимое описание POST Board и файлов, его не используем как схему. Gateway проверяет /me до выдачи любого asset.
+Upstream SPA смешивает восстановление localStorage, Firebase и PWA. Контракт v1: сайт `project/contracts/draw-api-v1.md` — источник истины; при несовпадении примеров из design приоритет имеет контракт, изменение схемы требует синхронизации обеих сторон. Gateway проверяет /me до выдачи любого asset.
 
 ## Goals / Non-Goals
 
@@ -9,7 +9,7 @@ Upstream SPA смешивает восстановление localStorage, Fireb
 
 ## Decisions
 
-1. Отдельная точка входа и конфигурация Vite без импорта upstream App/index/PWA. Сохраняем upstream по умолчанию. Сборка private по base: /draw/ или /.
+1. Отдельная точка входа и конфигурация Vite без импорта upstream App/index/PWA. Сохраняем upstream по умолчанию. Сборка private для isolated stage и prod по base /; совместимость legacy base /draw/ остаётся явным параметром.
 2. API клиент использует `import.meta.env.BASE_URL + 'api/v1/draw'`, credentials same-origin, заголовок X-Draw-CSRF на каждую мутацию; проверка Origin обеспечивается браузером и сервером.
 3. React wrapper монтирует Excalidraw после GET Board; при переходе к каталогу размонтирует редактор, стирая память сцены. Перед переходом требует разрешения несохранённых изменений; при смене userId блокирует редактор немедленно.
 4. Очередь: debounce и не более одного PATCH одновременно; snapshot содержит элементы, allowlist appState, fileIds; ответ обновляет ревизию, при 409 очередь замирает. Обновление Board из сервера возможно только по явной команде с предупреждением о потере черновика.

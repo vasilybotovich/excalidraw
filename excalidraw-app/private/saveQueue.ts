@@ -1,5 +1,9 @@
 import { ApiError, type Board, type Scene } from "./api";
-export type SaveStatus = "Сохранено" | "Сохранение…" | "Не сохранено" | "Конфликт версий";
+export type SaveStatus =
+  | "Сохранено"
+  | "Сохранение…"
+  | "Не сохранено"
+  | "Конфликт версий";
 /** Single writer; the most recent in-memory snapshot wins, but never overwrites a 409. */
 export class SaveQueue {
   private latest: Scene | null = null;
@@ -10,20 +14,45 @@ export class SaveQueue {
   private counter = 0;
   private savedCounter = 0;
   status: SaveStatus = "Сохранено";
-  constructor(public board: Board, private patch: (revision: number, scene: Scene) => Promise<Board>, private notify: (status: SaveStatus) => void) {}
-  get dirty() { return this.counter !== this.savedCounter; }
+  constructor(
+    public board: Board,
+    private patch: (revision: number, scene: Scene) => Promise<Board>,
+    private notify: (status: SaveStatus) => void,
+  ) {}
+  get dirty() {
+    return this.counter !== this.savedCounter;
+  }
   change(scene: Scene) {
-    if (this.stopped || this.conflicted) { return; }
+    if (this.stopped) {
+      return;
+    }
     this.latest = scene;
     this.counter++;
+    if (this.conflicted) {
+      return; // keep editing the in-memory draft, never retry a conflicted revision
+    }
     this.setStatus("Не сохранено");
-    if (this.timer) { clearTimeout(this.timer); }
-    this.timer = setTimeout(() => { void this.flush(); }, 900);
+    if (this.timer) {
+      clearTimeout(this.timer);
+    }
+    this.timer = setTimeout(() => {
+      void this.flush();
+    }, 900);
   }
-  private setStatus(status: SaveStatus) { this.status = status; if (!this.stopped) { this.notify(status); } }
+  private setStatus(status: SaveStatus) {
+    this.status = status;
+    if (!this.stopped) {
+      this.notify(status);
+    }
+  }
   async flush() {
-    if (this.stopped || this.busy || this.conflicted || !this.latest) { return; }
-    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (this.stopped || this.busy || this.conflicted || !this.latest) {
+      return;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
     const scene = this.latest;
     const version = this.counter;
     this.busy = true;
@@ -31,22 +60,46 @@ export class SaveQueue {
     this.setStatus("Сохранение…");
     try {
       const board = await this.patch(this.board.revision, scene);
-      if (this.stopped) { return; }
+      if (this.stopped) {
+        return;
+      }
       this.board = board;
       this.savedCounter = version;
       succeeded = true;
-      if (version === this.counter) { this.latest = null; this.setStatus("Сохранено"); }
-      else { this.setStatus("Не сохранено"); }
+      if (version === this.counter) {
+        this.latest = null;
+        this.setStatus("Сохранено");
+      } else {
+        this.setStatus("Не сохранено");
+      }
     } catch (error) {
-      if (this.stopped) { return; }
+      if (this.stopped) {
+        return;
+      }
       if (error instanceof ApiError && error.status === 409) {
         this.conflicted = true;
         this.setStatus("Конфликт версий");
-      } else { this.setStatus("Не сохранено"); }
+      } else {
+        this.setStatus("Не сохранено");
+      }
     } finally {
       this.busy = false;
-      if (!this.stopped && !this.conflicted && this.latest && this.savedCounter < this.counter && succeeded) { void this.flush(); }
+      if (
+        !this.stopped &&
+        !this.conflicted &&
+        this.latest &&
+        this.savedCounter < this.counter &&
+        succeeded
+      ) {
+        void this.flush();
+      }
     }
   }
-  dispose() { this.stopped = true; if (this.timer) { clearTimeout(this.timer); } this.latest = null; }
+  dispose() {
+    this.stopped = true;
+    if (this.timer) {
+      clearTimeout(this.timer);
+    }
+    this.latest = null;
+  }
 }

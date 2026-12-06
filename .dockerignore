@@ -16,5 +16,6 @@
 # keep (sub)sub directories at the end to exclude from explicit included
 # e.g. ./packages/excalidraw/{dist,node_modules}
 **/build
+**/private-build
 **/dist
 **/node_modules

@@ -7,9 +7,10 @@
 - [x] 2.1 Реализовать /me, каталог CRUD и границу смены userId (код; браузерная проверка ожидается).
 - [x] 2.2 Реализовать редактор с CAS/autosave и состояниями сохранения (контрактные тесты).
 - [x] 2.3 Подключить изображения и импорт .excalidrawlib (интеграционная проверка ожидается).
-- [x] 2.4 Изолировать private entry без upstream persistence/Firebase/PWA и настроить stage/prod base (сборка ожидается).
+- [x] 2.4 Изолировать private entry без upstream persistence/Firebase/PWA и настроить stage/prod base.
+- [x] 2.5 Настроить образ editor с внутренним портом 3000 и endpoint /health; runtime Compose/gateway проверяется перед деплоем.
 
 ## 3. Проверка
 
-- [ ] 3.1 Протестировать CAS, файлы и смену userId; проверить typecheck и обе сборки.
+- [x] 3.1 Протестировать CAS, файлы и смену userId; проверить typecheck и обе сборки (stage/prod base `/`, legacy `/draw/`).
 - [x] 3.2 Проверить OpenSpec strict и задокументировать пределы frontend/gateway.

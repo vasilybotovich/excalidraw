@@ -50,7 +50,8 @@
   },
   "prettier": "@excalidraw/prettier-config",
   "scripts": {
-    "build:private:stage": "cross-env PRIVATE_BASE=/draw/ vite build --config private/vite.config.mts",
+    "build:private:stage": "cross-env PRIVATE_BASE=/ vite build --config private/vite.config.mts",
+    "build:private:legacy-path": "cross-env PRIVATE_BASE=/draw/ vite build --config private/vite.config.mts",
     "build:private:prod": "cross-env PRIVATE_BASE=/ vite build --config private/vite.config.mts",
     "build:app:docker": "cross-env VITE_APP_DISABLE_SENTRY=true vite build",
     "build:app": "cross-env VITE_APP_GIT_SHA=$VERCEL_GIT_COMMIT_SHA cross-env VITE_APP_ENABLE_TRACKING=true vite build",
