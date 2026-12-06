@@ -67,7 +67,7 @@ button {
 button:disabled {
   opacity: 0.55;
 }
-/* The private header opens the official catalog without referrer; download and
+/* The private menu opens the official catalog without referrer; download and
    import .excalidrawlib manually. Hide upstream hash-token auto-import flow. */
 .library-menu-browse-button,
 .library-menu [data-testid="lib-dropdown--remove"] {
@@ -82,20 +82,13 @@ button:disabled {
   border-radius: 10px;
 }
 #root > main button,
-#root > header button,
-#root > header .library-catalog-link {
+#root > header button {
   min-height: 38px;
   padding: 6px 12px;
   border: 1px solid #dfe3eb;
   border-radius: 10px;
   background: #fff;
   color: #2c439c;
-}
-#root > header .library-catalog-link {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  text-decoration: none;
 }
 #root > main form button {
   background: #2c439c;
@@ -117,25 +110,9 @@ button:disabled {
     flex: 1 1 100%;
     white-space: nowrap;
   }
-  #root > header label {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    gap: 6px;
-    min-width: 0;
-  }
-  #root > header input[type="file"] {
-    max-width: 100%;
-    min-width: 0;
-    font-size: 12px;
-  }
   #root > header button {
     font-size: 12px;
     white-space: nowrap;
-  }
-  #root > header .library-catalog-link {
-    flex: 1 1 100%;
-    font-size: 12px;
   }
   #root > main {
     margin: 14px auto;
@@ -148,4 +125,57 @@ button:disabled {
   #root > main li {
     flex-wrap: wrap;
   }
+}
+
+.private-library-input {
+  display: none;
+}
+.private-menu-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.private-menu-name strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.private-menu-name form {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.private-menu-name input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--color-border-outline);
+  border-radius: 6px;
+  background: var(--color-surface-lowest);
+  color: var(--text-primary-color);
+}
+.private-menu-name button {
+  border: 1px solid var(--color-border-outline);
+  border-radius: 6px;
+  background: var(--color-surface-lowest);
+  color: var(--text-primary-color);
+  cursor: pointer;
+  min-height: 32px;
+}
+.private-menu-name button:focus-visible,
+.private-menu-name input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.private-menu-status {
+  color: var(--text-primary-color);
+  overflow-wrap: anywhere;
+}
+.private-menu-status .warning {
+  color: var(--color-on-surface);
+  font-weight: 600;
 }

@@ -17,7 +17,53 @@ import { prepareScene, restoreFiles } from "./files";
 import { DrawApi } from "./api";
 
 vi.mock("@excalidraw/excalidraw", () => ({
-  Excalidraw: () => <div data-testid="editor">Редактор</div>,
+  Excalidraw: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="editor">Редактор{children}</div>
+  ),
+  MainMenu: Object.assign(
+    ({ children }: { children: React.ReactNode }) => <nav>{children}</nav>,
+    {
+      Group: ({
+        title,
+        children,
+      }: {
+        title: string;
+        children: React.ReactNode;
+      }) => (
+        <section>
+          <h2>{title}</h2>
+          {children}
+        </section>
+      ),
+      Item: ({
+        children,
+        onSelect,
+      }: {
+        children: React.ReactNode;
+        onSelect: () => void;
+      }) => <button onClick={onSelect}>{children}</button>,
+      ItemLink: ({
+        children,
+        ...props
+      }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
+        <a target="_blank" {...props}>
+          {children}
+        </a>
+      ),
+      ItemCustom: ({ children }: { children: React.ReactNode }) => (
+        <div>{children}</div>
+      ),
+      Separator: () => <hr />,
+      DefaultItems: {
+        SaveAsImage: () => null,
+        SearchMenu: () => null,
+        Help: () => null,
+        Socials: () => null,
+        ToggleTheme: () => null,
+        ChangeCanvasBackground: () => null,
+      },
+    },
+  ),
 }));
 vi.mock("@excalidraw/excalidraw/data/blob", () => ({
   loadLibraryFromBlob: vi.fn(),
@@ -66,6 +112,12 @@ test("account change removes old scene before showing new boards", async () => {
   fireEvent.click(screen.getByText("Открыть"));
   await screen.findByTestId("editor");
   const catalog = screen.getByRole("link", { name: /Каталог библиотек/ });
+  expect(screen.queryByText(/Заявки:/)).toBeNull();
+  expect(
+    (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.some(([url]) =>
+      String(url).endsWith("/admin/requests"),
+    ),
+  ).toBe(false);
   expect(catalog.getAttribute("href")).toBe(
     "https://libraries.excalidraw.com/",
   );
@@ -102,6 +154,73 @@ test("pending account never requests boards", async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId("editor")).toBeNull();
 });
+test("inline rename updates the same board with CAS; requests only for owner", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  let board = {
+    id,
+    name: "Исходная",
+    revision: 3,
+    updatedAt: "2026-01-01",
+    createdAt: "2026-01-01",
+    scene: { elements: [], appState: {}, fileIds: [] },
+  };
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      if (url.endsWith("/me")) {
+        return new Response(
+          JSON.stringify({
+            userId: "owner",
+            status: "approved",
+            isOwner: true,
+            csrfToken: "csrf",
+          }),
+        );
+      }
+      if (url.endsWith("/admin/requests")) {
+        return new Response(JSON.stringify({ items: [{}, {}] }));
+      }
+      if (url.endsWith("/boards")) {
+        return new Response(JSON.stringify({ items: [board] }));
+      }
+      if (url.endsWith("/boards/" + id)) {
+        if (init?.method === "PATCH") {
+          const change = JSON.parse(init.body as string);
+          expect(change).toEqual({ expectedRevision: 3, name: "Новое имя" });
+          expect((init.headers as Record<string, string>)["X-Draw-CSRF"]).toBe(
+            "csrf",
+          );
+          board = { ...board, name: change.name, revision: 4 };
+        }
+        return new Response(JSON.stringify(board));
+      }
+      throw new Error(url);
+    }),
+  );
+  render(<PrivateApp />);
+  await screen.findByText("Исходная");
+  fireEvent.click(screen.getByText("Открыть"));
+  await screen.findByTestId("editor");
+  await screen.findByText("Заявки: 2");
+  fireEvent.click(screen.getByRole("button", { name: "Переименовать доску" }));
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Название доски" }), {
+    key: "Escape",
+  });
+  expect(screen.queryByRole("textbox", { name: "Название доски" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Переименовать доску" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Название доски" }), {
+    target: { value: " Новое имя " },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  await screen.findByText("Новое имя");
+  expect(calls.filter(({ init }) => init?.method === "PATCH")).toHaveLength(1);
+  expect(
+    calls.filter(({ url }) => url.endsWith("/admin/requests")),
+  ).toHaveLength(1);
+});
+
 test("protected image bytes restore as Excalidraw BinaryFiles", async () => {
   const id = "11111111-1111-4111-8111-111111111111";
   const client = new DrawApi({

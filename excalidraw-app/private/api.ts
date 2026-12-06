@@ -79,6 +79,9 @@ export class DrawApi {
     }
     return response.json();
   }
+  requests() {
+    return this.request<{ items: unknown[] }>("/admin/requests");
+  }
   list() {
     return this.request<{ items: Summary[] }>("/boards");
   }

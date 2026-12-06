@@ -95,6 +95,34 @@ export class SaveQueue {
       }
     }
   }
+  /** Rename uses the scene queue revision; never race or force a CAS. */
+  async rename(
+    name: string,
+    patchName: (revision: number, name: string) => Promise<Board>,
+  ) {
+    if (this.stopped || this.busy || this.conflicted || this.dirty) {
+      throw new Error("save_in_progress");
+    }
+    this.busy = true;
+    try {
+      const board = await patchName(this.board.revision, name);
+      if (!this.stopped) {
+        this.board = board;
+      }
+      return board;
+    } catch (error) {
+      if (!this.stopped && error instanceof ApiError && error.status === 409) {
+        this.conflicted = true;
+        this.setStatus("Конфликт версий");
+      }
+      throw error;
+    } finally {
+      this.busy = false;
+      if (!this.stopped && !this.conflicted && this.dirty && this.latest) {
+        void this.flush();
+      }
+    }
+  }
   dispose() {
     this.stopped = true;
     if (this.timer) {

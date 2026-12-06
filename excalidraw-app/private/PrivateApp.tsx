@@ -6,7 +6,7 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
-import { Excalidraw } from "@excalidraw/excalidraw";
+import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import { loadLibraryFromBlob } from "@excalidraw/excalidraw/data/blob";
 
 import type {
@@ -51,6 +51,10 @@ export function PrivateApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState<SaveStatus>("Сохранено");
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [requestCount, setRequestCount] = useState<number | null>(null);
+  const libraryInput = useRef<HTMLInputElement | null>(null);
   const editor = useRef<ExcalidrawImperativeAPI | null>(null);
   const queue = useRef<SaveQueue | null>(null);
   const files = useRef<BinaryFiles>({});
@@ -76,6 +80,8 @@ export function PrivateApp() {
     setOpen(null);
     setItems([]);
     setStatus("Сохранено");
+    setRenaming(false);
+    setRequestCount(null);
   }, []);
   const check = useCallback(async () => {
     const request = ++checkSequence.current;
@@ -92,6 +98,9 @@ export function PrivateApp() {
       }
       userId.current = next.userId;
       setIdentity(next);
+      if (next.status !== "approved" || !next.isOwner) {
+        setRequestCount(null);
+      }
       setAccess(
         next.status === "approved"
           ? ""
@@ -173,6 +182,27 @@ export function PrivateApp() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (!api?.identity.isOwner) {
+      return;
+    }
+    let active = true;
+    void api
+      .requests()
+      .then(({ items }) => {
+        if (active && userId.current === api.identity.userId) {
+          setRequestCount(items.length);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setRequestCount(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [api]);
   const openBoard = async (client: DrawApi, id: string) => {
     const current = ++generation.current;
     const board = await client.get(id);
@@ -220,6 +250,46 @@ export function PrivateApp() {
       return;
     }
     clear();
+  };
+  const renameBoard = async () => {
+    if (!open || !api || !queue.current) {
+      return;
+    }
+    const name = nameDraft.trim();
+    if (name.length < 1 || name.length > 120) {
+      setError("Название: от 1 до 120 символов");
+      return;
+    }
+    if (name === open.board.name) {
+      setRenaming(false);
+      return;
+    }
+    const current = generation.current;
+    const save = queue.current;
+    setBusy(true);
+    setError("");
+    try {
+      const board = await save.rename(name, (revision, value) =>
+        api.patch(open.board.id, revision, { name: value }),
+      );
+      if (current === generation.current && queue.current === save) {
+        setOpen((previous) => (previous ? { ...previous, board } : previous));
+        setRenaming(false);
+      }
+    } catch (e) {
+      if (current === generation.current) {
+        setError(
+          e instanceof Error && e.message === "save_in_progress"
+            ? "Дождитесь сохранения доски и повторите переименование"
+            : message(e),
+        );
+        if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+          void check();
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
   };
   const change = (
     elements: readonly OrderedExcalidrawElement[],
@@ -282,60 +352,12 @@ export function PrivateApp() {
   }
   return (
     <>
-      <header>
-        <strong>{open ? open.board.name : "Мои доски"}</strong>
-        {open && (
-          <>
-            <span
-              role="status"
-              className={status === "Сохранено" ? "" : "warning"}
-            >
-              {status}
-            </span>
-            {status === "Не сохранено" && (
-              <button onClick={() => void queue.current?.flush()}>
-                Повторить сохранение
-              </button>
-            )}
-            {status === "Конфликт версий" && (
-              <button
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Отбросить несохранённый черновик и загрузить версию с сервера?",
-                    )
-                  ) {
-                    const id = open.board.id;
-                    clear();
-                    void run(() => openBoard(api, id));
-                  }
-                }}
-              >
-                Загрузить с сервера
-              </button>
-            )}
-            <label>
-              Импорт .excalidrawlib{" "}
-              <input
-                type="file"
-                accept=".excalidrawlib"
-                onChange={(event) => void importLibrary(event)}
-              />
-            </label>
-            <a
-              className="library-catalog-link"
-              href="https://libraries.excalidraw.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              referrerPolicy="no-referrer"
-            >
-              Каталог библиотек ↗
-            </a>
-            <button onClick={back}>К списку</button>
-          </>
-        )}
-        <button onClick={() => void check()}>Проверить доступ</button>
-      </header>
+      {!open && (
+        <header>
+          <strong>Мои доски</strong>
+          <button onClick={() => void check()}>Проверить доступ</button>
+        </header>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -363,6 +385,125 @@ export function PrivateApp() {
                 saveAsImage: true,
               },
             }}
+          >
+            <MainMenu>
+              <MainMenu.DefaultItems.SaveAsImage />
+              <MainMenu.DefaultItems.SearchMenu />
+              <MainMenu.DefaultItems.Help />
+              <MainMenu.Separator />
+              <MainMenu.Group title="Excalidraw links">
+                <MainMenu.DefaultItems.Socials />
+              </MainMenu.Group>
+              <MainMenu.Separator />
+              <MainMenu.Group title="Мои доски">
+                <MainMenu.ItemCustom className="private-menu-name">
+                  {renaming ? (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void renameBoard();
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        aria-label="Название доски"
+                        maxLength={120}
+                        value={nameDraft}
+                        onChange={(event) => setNameDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            event.stopPropagation();
+                            setRenaming(false);
+                          }
+                        }}
+                      />
+                      <button type="submit" disabled={busy}>
+                        Сохранить
+                      </button>
+                      <button type="button" onClick={() => setRenaming(false)}>
+                        Отмена
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <strong title={open.board.name}>{open.board.name}</strong>
+                      <button
+                        type="button"
+                        aria-label="Переименовать доску"
+                        onClick={() => {
+                          setNameDraft(
+                            queue.current?.board.name ?? open.board.name,
+                          );
+                          setRenaming(true);
+                        }}
+                      >
+                        ✎
+                      </button>
+                    </>
+                  )}
+                </MainMenu.ItemCustom>
+                <MainMenu.ItemCustom className="private-menu-status">
+                  <span
+                    role="status"
+                    className={status === "Сохранено" ? "" : "warning"}
+                  >
+                    {status}
+                  </span>
+                </MainMenu.ItemCustom>
+                {status === "Не сохранено" && (
+                  <MainMenu.Item onSelect={() => void queue.current?.flush()}>
+                    Повторить сохранение
+                  </MainMenu.Item>
+                )}
+                {status === "Конфликт версий" && (
+                  <MainMenu.Item
+                    onSelect={() => {
+                      if (
+                        window.confirm(
+                          "Отбросить несохранённый черновик и загрузить версию с сервера?",
+                        )
+                      ) {
+                        const id = open.board.id;
+                        clear();
+                        void run(() => openBoard(api, id));
+                      }
+                    }}
+                  >
+                    Загрузить с сервера
+                  </MainMenu.Item>
+                )}
+                <MainMenu.Item onSelect={back}>К списку досок</MainMenu.Item>
+                <MainMenu.Item onSelect={() => libraryInput.current?.click()}>
+                  Импорт .excalidrawlib
+                </MainMenu.Item>
+                <MainMenu.ItemLink
+                  href="https://libraries.excalidraw.com/"
+                  rel="noreferrer"
+                  referrerPolicy="no-referrer"
+                >
+                  Каталог библиотек ↗
+                </MainMenu.ItemLink>
+                {identity.isOwner && (
+                  <MainMenu.ItemCustom className="private-menu-status">
+                    <span>Заявки: {requestCount ?? "—"}</span>
+                  </MainMenu.ItemCustom>
+                )}
+                <MainMenu.Item onSelect={() => void check()}>
+                  Проверить доступ
+                </MainMenu.Item>
+              </MainMenu.Group>
+              <MainMenu.Separator />
+              <MainMenu.DefaultItems.ToggleTheme allowSystemTheme={false} />
+              <MainMenu.DefaultItems.ChangeCanvasBackground />
+            </MainMenu>
+          </Excalidraw>
+          <input
+            ref={libraryInput}
+            className="private-library-input"
+            aria-label="Файл библиотеки"
+            type="file"
+            accept=".excalidrawlib"
+            onChange={(event) => void importLibrary(event)}
           />
         </div>
       ) : (

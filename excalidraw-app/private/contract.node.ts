@@ -70,6 +70,41 @@ test("409 freezes CAS and keeps unsaved revision", async () => {
   assert.equal(calls, 1);
   queue.dispose();
 });
+test("rename shares board CAS and refuses unsaved edits or conflicting revision", async () => {
+  const queue = new SaveQueue(
+    board(4),
+    async (revision) => board(revision + 1),
+    () => {},
+  );
+  queue.change(scene);
+  let renameCalls = 0;
+  await assert.rejects(
+    queue.rename("Новое", async () => {
+      renameCalls++;
+      return board(5);
+    }),
+    /save_in_progress/,
+  );
+  assert.equal(renameCalls, 0);
+  await queue.flush();
+  const renamed = await queue.rename("Новое", async (revision, name) => {
+    assert.equal(revision, 5);
+    assert.equal(name, "Новое");
+    return { ...board(6), name };
+  });
+  assert.equal(renamed.name, "Новое");
+  assert.equal(queue.board.revision, 6);
+  await assert.rejects(
+    queue.rename("Ещё", async () => {
+      throw new ApiError(409, "revision_conflict", 7);
+    }),
+    ApiError,
+  );
+  assert.equal(queue.status, "Конфликт версий");
+  assert.equal(queue.board.revision, 6);
+  queue.dispose();
+});
+
 test("network failure retains draft and revision for explicit retry", async () => {
   let calls = 0;
   const queue = new SaveQueue(
