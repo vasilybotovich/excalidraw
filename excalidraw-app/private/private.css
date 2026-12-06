@@ -67,8 +67,8 @@ button {
 button:disabled {
   opacity: 0.55;
 }
-/* The upstream browse flow redirects to a public library and returns via URL
-   hash. Private boards only support the local .excalidrawlib importer above. */
+/* The private header opens the official catalog without referrer; download and
+   import .excalidrawlib manually. Hide upstream hash-token auto-import flow. */
 .library-menu-browse-button,
 .library-menu [data-testid="lib-dropdown--remove"] {
   display: none !important;
@@ -82,13 +82,20 @@ button:disabled {
   border-radius: 10px;
 }
 #root > main button,
-#root > header button {
+#root > header button,
+#root > header .library-catalog-link {
   min-height: 38px;
   padding: 6px 12px;
   border: 1px solid #dfe3eb;
   border-radius: 10px;
   background: #fff;
   color: #2c439c;
+}
+#root > header .library-catalog-link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  text-decoration: none;
 }
 #root > main form button {
   background: #2c439c;
@@ -125,6 +132,10 @@ button:disabled {
   #root > header button {
     font-size: 12px;
     white-space: nowrap;
+  }
+  #root > header .library-catalog-link {
+    flex: 1 1 100%;
+    font-size: 12px;
   }
   #root > main {
     margin: 14px auto;

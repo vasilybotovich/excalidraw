@@ -65,10 +65,20 @@ test("account change removes old scene before showing new boards", async () => {
   await screen.findByText("Личная");
   fireEvent.click(screen.getByText("Открыть"));
   await screen.findByTestId("editor");
+  const catalog = screen.getByRole("link", { name: /Каталог библиотек/ });
+  expect(catalog.getAttribute("href")).toBe(
+    "https://libraries.excalidraw.com/",
+  );
+  expect(catalog.getAttribute("target")).toBe("_blank");
+  expect(catalog.getAttribute("rel")).toContain("noreferrer");
+  expect(catalog.getAttribute("href")).not.toContain(board.id);
   current = "bob";
   fireEvent.click(screen.getByText("Проверить доступ"));
   await waitFor(() => {
     expect(screen.queryByTestId("editor")).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Каталог библиотек/ }),
+    ).toBeNull();
     expect(screen.queryByText("Личная")).toBeNull();
   });
 });

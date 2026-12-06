@@ -18,7 +18,7 @@ Upstream SPA смешивает восстановление localStorage, Fireb
 ## Risks / Trade-offs
 
 - Старый service worker от upstream на том же origin мог кешировать данные: отдельный origin/path и gateway-отказ обязательны, private сборка его не регистрирует.
-- Ссылка каталога библиотек не должна уходить в upstream: локальный import .excalidrawlib через editor API, без внешнего каталога.
+- Встроенный upstream browse с hash-token/auto-import скрыт. Одобренному пользователю явная ссылка открывает официальный каталог библиотек в новой вкладке без opener/referrer и без board/session параметров; скачанный .excalidrawlib импортируется локально вручную. До клика нет сторонних запросов.
 - Параллельные вкладки дают CAS конфликт, не скрытое слияние.
 
 ## Migration Plan

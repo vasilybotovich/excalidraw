@@ -322,6 +322,15 @@ export function PrivateApp() {
                 onChange={(event) => void importLibrary(event)}
               />
             </label>
+            <a
+              className="library-catalog-link"
+              href="https://libraries.excalidraw.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+            >
+              Каталог библиотек ↗
+            </a>
             <button onClick={back}>К списку</button>
           </>
         )}
