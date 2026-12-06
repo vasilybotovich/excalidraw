@@ -21,7 +21,7 @@ test("private fonts use only local URLs, ordinary builds retain upstream fallbac
     expect(urls[0]).toBe(
       new URL(
         "assets/qa.woff2",
-        new URL(base as string, window.location.origin + "/"),
+        new URL(base as string, `${window.location.origin}/`),
       ).toString(),
     );
     expect(urls.some((url) => url.startsWith("https://esm.sh/"))).toBe(
