@@ -13,6 +13,7 @@
 ## Capabilities
 
 ### New Capabilities
+
 - `private-draw-client`: изолированный закрытый редактор, каталог, сохранение и изображения.
 
 ### Modified Capabilities

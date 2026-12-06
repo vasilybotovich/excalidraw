@@ -4,8 +4,7 @@ Upstream SPA смешивает восстановление localStorage, Fireb
 
 ## Goals / Non-Goals
 
-**Goals:** изолированный private entry, server-owned boards, CAS, защищённые изображения и две base-конфигурации.
-**Non-Goals:** реализация gateway/auth, Firebase, синхронизация библиотек и deploy.
+**Goals:** изолированный private entry, server-owned boards, CAS, защищённые изображения и две base-конфигурации. **Non-Goals:** реализация gateway/auth, Firebase, синхронизация библиотек и deploy.
 
 ## Decisions
 
