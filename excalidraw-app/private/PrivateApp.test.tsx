@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+
 import { afterEach, expect, test, vi } from "vitest";
 import {
   cleanup,
@@ -9,7 +11,7 @@ import {
 } from "@testing-library/react";
 
 import { PrivateApp } from "./PrivateApp";
-import { restoreFiles } from "./files";
+import { prepareScene, restoreFiles } from "./files";
 
 import { DrawApi } from "./api";
 
@@ -110,4 +112,52 @@ test("protected image bytes restore as Excalidraw BinaryFiles", async () => {
       "data:image/png;base64,",
     ),
   ).toBe(true);
+});
+
+test("deleting an uploaded image removes its tombstone and file reference", async () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const api = new DrawApi({
+    userId: "u",
+    status: "approved",
+    isOwner: false,
+    csrfToken: "csrf",
+  });
+  const upload = vi
+    .spyOn(api, "upload")
+    .mockResolvedValue({ id, mimeType: "image/png", size: 8 });
+  const localId = "image-before-upload";
+  const files = {
+    [localId]: {
+      id: localId,
+      mimeType: "image/png",
+      dataURL: "data:image/png;base64,iVBORw0KGgo=",
+      created: Date.now(),
+    },
+  } as unknown as Parameters<typeof prepareScene>[3];
+  const live = [
+    { id: "element", type: "image", fileId: localId, isDeleted: false },
+  ] as unknown as Parameters<typeof prepareScene>[1];
+  const uploaded = new Map<string, string>();
+  const inserted = await prepareScene(api, live, {}, files, uploaded);
+  expect(inserted.fileIds).toEqual([id]);
+  expect(upload).toHaveBeenCalledTimes(1);
+  const deleted = [
+    { id: "element", type: "image", fileId: localId, isDeleted: true },
+  ] as unknown as Parameters<typeof prepareScene>[1];
+  const saved = await prepareScene(api, deleted, {}, files, uploaded);
+  expect(saved.elements).toEqual([]);
+  expect(saved.fileIds).toEqual([]);
+  expect(upload).toHaveBeenCalledTimes(1);
+});
+
+test("private entrypoint loads local font base without inline script", () => {
+  const html = readFileSync("private/index.html", "utf8");
+  const entry = readFileSync("private/main.tsx", "utf8");
+  expect(html).not.toMatch(/<script(?![^>]*src=)[^>]*>/i);
+  expect(entry).toContain(
+    "window.EXCALIDRAW_ASSET_PATH = import.meta.env.BASE_URL",
+  );
+  expect(entry.indexOf("EXCALIDRAW_ASSET_PATH")).toBeLessThan(
+    entry.indexOf('import("./PrivateApp")'),
+  );
 });

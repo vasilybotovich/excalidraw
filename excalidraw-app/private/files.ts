@@ -65,9 +65,9 @@ export async function prepareScene(
   files: BinaryFiles,
   uploaded: Map<string, string>,
 ): Promise<Scene> {
-  const sceneElements = JSON.parse(JSON.stringify(elements)) as Array<
-    Record<string, unknown>
-  >;
+  const sceneElements = JSON.parse(
+    JSON.stringify(elements.filter((element) => !element.isDeleted)),
+  ) as Array<Record<string, unknown>>;
   const ids = new Set<string>();
   for (const element of sceneElements) {
     if (
