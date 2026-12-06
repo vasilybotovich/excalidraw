@@ -60,10 +60,16 @@ const initialTheme = (): Theme => {
 };
 export function PrivateApp() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  const changeTheme = (next: Theme) => {
-    setTheme(next);
+  const changeTheme = (next: Theme | "system") => {
+    const resolved =
+      next === "system"
+        ? window.matchMedia?.("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : next;
+    setTheme(resolved);
     try {
-      window.localStorage.setItem(themeKey, next);
+      window.localStorage.setItem(themeKey, resolved);
     } catch {
       /* Storage can be disabled. */
     }
