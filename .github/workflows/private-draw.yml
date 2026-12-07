@@ -1,0 +1,33 @@
+name: Private Draw PR
+on:
+  pull_request:
+    paths:
+      - "excalidraw-app/private/**"
+      - "packages/excalidraw/fonts/**"
+      - "excalidraw-app/package.json"
+      - "Dockerfile.private*"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/private-draw.yml"
+  push:
+    branches: [issue-1-private-draw-boards]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11.28.12
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24.x"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:typecheck
+      - run: pnpm --dir excalidraw-app exec vitest run --config private/vitest.config.mts --minWorkers=1 --maxWorkers=1
+      - run: pnpm --dir excalidraw-app build:private:stage
+      - run: pnpm --dir excalidraw-app build:private:legacy-path
