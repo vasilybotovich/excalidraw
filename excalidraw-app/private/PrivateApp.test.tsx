@@ -99,10 +99,10 @@ vi.mock("@excalidraw/excalidraw/data/blob", () => ({
   loadLibraryFromBlob: vi.fn(),
 }));
 test("private editor HTML keeps logout forms same-origin without cross-site referrer", () => {
-  const html = readFileSync(
-    join(process.cwd(), "excalidraw-app/private/index.html"),
-    "utf8",
-  );
+  const dir = existsSync(join(process.cwd(), "private/index.html"))
+    ? join(process.cwd(), "private")
+    : join(process.cwd(), "excalidraw-app/private");
+  const html = readFileSync(join(dir, "index.html"), "utf8");
   expect(html).toContain('<meta name="referrer" content="same-origin" />');
   expect(html).not.toContain('<meta name="referrer" content="no-referrer" />');
 });
