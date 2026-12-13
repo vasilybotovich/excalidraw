@@ -140,7 +140,15 @@ test("account change removes old scene before showing new boards", async () => {
   );
   render(<PrivateApp />);
   await screen.findByText("Личная");
-  fireEvent.click(screen.getByText("Открыть"));
+  const menu = screen.getByRole("button", { name: "Открыть меню" });
+  expect(menu.querySelector(".pending-dot")).toBeNull();
+  fireEvent.click(menu);
+  expect(screen.queryByRole("link", { name: /Заявки/ })).toBeNull();
+  fireEvent.keyDown(screen.getByRole("navigation", { name: "Меню досок" }), {
+    key: "Escape",
+  });
+  expect(menu.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: /Открыть: / }));
   await screen.findByTestId("editor");
   const catalog = screen.getByRole("link", { name: /Каталог библиотек/ });
   expect(screen.queryByText(/Заявки:/)).toBeNull();
@@ -185,6 +193,125 @@ test("pending account never requests boards", async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId("editor")).toBeNull();
 });
+test.each([390, 1280])("catalog menu and CRUD at %ipx", async (width) => {
+  Object.defineProperty(window, "innerWidth", {
+    configurable: true,
+    value: width,
+  });
+  const nativePrompt = vi.fn();
+  const nativeConfirm = vi.fn();
+  vi.stubGlobal("prompt", nativePrompt);
+  vi.stubGlobal("confirm", nativeConfirm);
+  const id = "11111111-1111-4111-8111-111111111111";
+  let board = {
+    id,
+    name: "Первый",
+    revision: 1,
+    updatedAt: "2026-01-01",
+    createdAt: "2026-01-01",
+    scene: { elements: [], appState: {}, fileIds: [] },
+  };
+  let items = [board];
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      const json = (body: unknown) => new Response(JSON.stringify(body));
+      if (url.endsWith("/me")) {
+        return json({
+          userId: "owner",
+          status: "approved",
+          isOwner: true,
+          csrfToken: "csrf",
+        });
+      }
+      if (url.endsWith("/admin/requests")) {
+        return json({ items: [], count: 2 });
+      }
+      if (url.endsWith("/boards")) {
+        if (init?.method === "POST") {
+          board = {
+            ...board,
+            name: JSON.parse(init.body as string).name,
+            revision: 1,
+          };
+          items = [board];
+          return json(board);
+        }
+        return json({ items });
+      }
+      if (url.endsWith(`/boards/${id}`)) {
+        if (init?.method === "PATCH") {
+          const change = JSON.parse(init.body as string);
+          expect(change.expectedRevision).toBe(1);
+          board = { ...board, name: change.name, revision: 2 };
+          items = [board];
+        }
+        if (init?.method === "DELETE") {
+          expect(JSON.parse(init.body as string).expectedRevision).toBe(2);
+          items = [];
+          return new Response(null, { status: 204 });
+        }
+        return json(board);
+      }
+      throw new Error(url);
+    }),
+  );
+  render(<PrivateApp />);
+  await screen.findByText("Первый");
+  expect(screen.queryByRole("heading", { name: "Мои доски" })).toBeNull();
+  expect(screen.queryByText(/Ваше пространство/)).toBeNull();
+  const toggle = screen.getByRole("button", { name: "Открыть меню" });
+  await waitFor(() =>
+    expect(toggle.querySelector(".pending-dot")).toBeTruthy(),
+  );
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(
+    screen.getByRole("link", { name: "Заявки: 2" }).getAttribute("href"),
+  ).toBe("/admin");
+  const logout = screen.getByRole("button", { name: "Выйти" });
+  expect(logout.closest("form")?.getAttribute("action")).toBe("/auth/logout");
+  expect(logout.closest("form")?.getAttribute("method")).toBe("post");
+  expect(
+    logout
+      .closest("form")
+      ?.querySelector('input[name="csrf"]')
+      ?.getAttribute("value"),
+  ).toBe("csrf");
+  fireEvent.click(screen.getByRole("button", { name: "Тёмная тема" }));
+  expect(document.documentElement.dataset.privateTheme).toBe("dark");
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: "Светлая тема" }));
+  expect(document.documentElement.dataset.privateTheme).toBe("light");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Переименовать: Первый" }),
+  );
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Новое название: Первый" }),
+    { target: { value: "Второй" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  await screen.findByText("Второй");
+  fireEvent.click(screen.getByRole("button", { name: "Удалить: Второй" }));
+  expect(screen.getByRole("alertdialog").textContent).toContain("Второй");
+  fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+  expect(screen.getByText("Второй")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Удалить: Второй" }));
+  fireEvent.click(screen.getByRole("button", { name: "Подтвердить" }));
+  await screen.findByText(/Пока нет досок/);
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Название новой доски" }),
+    { target: { value: "Новая" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Создать доску" }));
+  await screen.findByTestId("editor");
+  expect(calls.some(({ init }) => init?.method === "POST")).toBe(true);
+  expect(nativePrompt).not.toHaveBeenCalled();
+  expect(nativeConfirm).not.toHaveBeenCalled();
+});
+
 test("inline rename updates the same board with CAS; requests only for owner", async () => {
   const id = "11111111-1111-4111-8111-111111111111";
   let board = {
@@ -232,7 +359,7 @@ test("inline rename updates the same board with CAS; requests only for owner", a
   );
   render(<PrivateApp />);
   await screen.findByText("Исходная");
-  fireEvent.click(screen.getByText("Открыть"));
+  fireEvent.click(screen.getByRole("button", { name: /Открыть: / }));
   await screen.findByTestId("editor");
   const admin = await screen.findByRole("link", { name: "Заявки: 53" });
   expect(admin.getAttribute("href")).toBe("/admin");
@@ -246,7 +373,7 @@ test("inline rename updates the same board with CAS; requests only for owner", a
   expect(localStorage.getItem("private-draw-theme")).toBe("dark");
   fireEvent.click(screen.getByText("К списку досок"));
   expect(document.documentElement.dataset.privateTheme).toBe("dark");
-  fireEvent.click(await screen.findByText("Открыть"));
+  fireEvent.click(await screen.findByRole("button", { name: /Открыть: / }));
   await screen.findByTestId("editor");
   expect(screen.getByTestId("editor").getAttribute("data-theme")).toBe("dark");
   fireEvent.click(screen.getByRole("button", { name: "Переименовать доску" }));
@@ -261,14 +388,14 @@ test("inline rename updates the same board with CAS; requests only for owner", a
   fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
   await screen.findByText("Новое имя");
   expect(calls.filter(({ init }) => init?.method === "PATCH")).toHaveLength(1);
-  const confirm = vi.fn(() => false);
-  vi.stubGlobal("confirm", confirm);
   fireEvent.click(screen.getByText("Изменить сцену"));
   fireEvent.click(screen.getByText("К списку досок"));
-  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("alertdialog")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
   expect(screen.getByTestId("editor")).toBeTruthy();
   fireEvent.click(screen.getByRole("link", { name: "Заявки: 53" }));
-  expect(confirm).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("alertdialog")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
   expect(screen.getByTestId("editor")).toBeTruthy();
   expect(
     calls.filter(({ url }) => url.endsWith("/admin/requests")),

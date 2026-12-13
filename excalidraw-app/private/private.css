@@ -284,3 +284,170 @@ body {
     flex: 1 1 auto;
   }
 }
+
+/* Catalog controls deliberately use the editor's icon set and compact menu shape. */
+#root > .catalog-header {
+  flex-wrap: nowrap;
+}
+#root > .catalog-header strong {
+  flex: 1;
+  white-space: nowrap;
+}
+.catalog-menu-wrap {
+  position: relative;
+  flex: none;
+}
+#root > header .catalog-menu-toggle,
+#root > main .catalog-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 8px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--private-surface);
+  color: var(--private-ink);
+}
+.catalog-icon svg,
+.catalog-menu-toggle svg,
+.catalog-menu svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+#root > main .create-button {
+  background: var(--private-accent);
+  color: var(--private-on-accent);
+}
+#root > main .destructive {
+  color: #b63140;
+}
+.catalog-menu-toggle {
+  position: relative;
+}
+.pending-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d04457;
+  top: 5px;
+  right: 5px;
+}
+.catalog-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 205px;
+  padding: 6px;
+  background: var(--private-surface);
+  color: var(--private-ink);
+  border: 1px solid var(--private-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px #0002;
+}
+#root > header .catalog-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-height: 38px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--private-ink);
+  text-decoration: none;
+  font-size: 14px;
+}
+.catalog-menu :is(a, button):hover {
+  background: var(--private-page);
+}
+#root > main.catalog {
+  margin-top: 20px;
+}
+#root > main.catalog > form {
+  align-items: center;
+}
+#root > main.catalog > form input {
+  min-width: 0;
+}
+#root > main.catalog li {
+  margin: 8px 0;
+  padding: 8px 12px;
+  min-width: 0;
+}
+#root > main.catalog li span {
+  flex: 1;
+  min-width: 0;
+}
+.catalog-actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+#root > main.catalog .catalog-rename {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+}
+.catalog-rename input {
+  min-width: 0;
+  flex: 1;
+}
+.private-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #0008;
+}
+.private-dialog {
+  box-sizing: border-box;
+  width: min(100%, 430px);
+  padding: 20px;
+  background: var(--private-surface);
+  color: var(--private-ink);
+  border: 1px solid var(--private-line);
+  border-radius: 12px;
+}
+.private-dialog > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.private-dialog button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--private-line);
+  background: var(--private-surface);
+  color: var(--private-ink);
+}
+@media (max-width: 700px) {
+  #root > main.catalog li {
+    flex-wrap: nowrap;
+  }
+  #root > main.catalog li span {
+    flex-basis: auto;
+  }
+  #root > main.catalog li button {
+    flex: none;
+  }
+  #root > main.catalog > form {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  #root > main.catalog .catalog-rename {
+    flex-wrap: wrap;
+  }
+}

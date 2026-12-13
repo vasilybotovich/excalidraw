@@ -18,6 +18,16 @@ import type {
 import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
 
 import {
+  HamburgerMenuIcon,
+  MoonIcon,
+  PlusIcon,
+  pencilIcon,
+  SunIcon,
+  TrashIcon,
+  eyeIcon,
+} from "../../packages/excalidraw/components/icons";
+
+import {
   ApiError,
   DrawApi,
   type Board,
@@ -90,6 +100,14 @@ export function PrivateApp() {
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [requestCount, setRequestCount] = useState<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [catalogName, setCatalogName] = useState("");
+  const [confirmation, setConfirmation] = useState<{
+    title: string;
+    action: () => void;
+  } | null>(null);
+  const menuButton = useRef<HTMLButtonElement | null>(null);
   const libraryInput = useRef<HTMLInputElement | null>(null);
   const editor = useRef<ExcalidrawImperativeAPI | null>(null);
   const queue = useRef<SaveQueue | null>(null);
@@ -117,6 +135,9 @@ export function PrivateApp() {
     setItems([]);
     setStatus("Сохранено");
     setRenaming(false);
+    setMenuOpen(false);
+    setEditingId(null);
+    setConfirmation(null);
   }, []);
   const check = useCallback(async () => {
     const request = ++checkSequence.current;
@@ -278,16 +299,18 @@ export function PrivateApp() {
     queue.current = save;
     setOpen({ board, files: binary });
   };
-  const mayLeave = () =>
-    !queue.current?.pending ||
-    window.confirm(
-      "Сохранение ещё не завершено. Выйти без сохранения изменений?",
-    );
-  const back = () => {
-    if (!mayLeave()) {
-      return;
+  const leaveWhenReady = (action: () => void) => {
+    if (queue.current?.pending) {
+      setConfirmation({
+        title: "Сохранение ещё не завершено. Выйти без сохранения изменений?",
+        action,
+      });
+    } else {
+      action();
     }
-    clear();
+  };
+  const back = () => {
+    leaveWhenReady(clear);
   };
   const renameBoard = async () => {
     if (!open || !api || !queue.current) {
@@ -391,9 +414,70 @@ export function PrivateApp() {
   return (
     <>
       {!open && (
-        <header>
-          <strong>Мои доски</strong>
-          <button onClick={() => void check()}>Проверить доступ</button>
+        <header className="catalog-header">
+          <div className="catalog-menu-wrap">
+            <button
+              ref={menuButton}
+              type="button"
+              className="catalog-menu-toggle"
+              aria-label="Открыть меню"
+              title="Меню"
+              aria-expanded={menuOpen}
+              aria-controls="catalog-navigation"
+              onClick={() => setMenuOpen((value) => !value)}
+            >
+              {HamburgerMenuIcon}
+              {identity.isOwner &&
+                requestCount !== null &&
+                requestCount > 0 && (
+                  <span className="pending-dot" aria-hidden="true" />
+                )}
+            </button>
+            {menuOpen && (
+              <nav
+                id="catalog-navigation"
+                className="catalog-menu"
+                aria-label="Меню досок"
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setMenuOpen(false);
+                    menuButton.current?.focus();
+                  }
+                }}
+              >
+                <a
+                  href={import.meta.env.BASE_URL}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Мои доски
+                </a>
+                {identity.isOwner && (
+                  <a href={`${import.meta.env.BASE_URL}admin`}>
+                    Заявки: {requestCount ?? "—"}
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    changeTheme(theme === "light" ? "dark" : "light");
+                    setMenuOpen(false);
+                    menuButton.current?.focus();
+                  }}
+                >
+                  {theme === "light" ? MoonIcon : SunIcon}
+                  {theme === "light" ? "Тёмная тема" : "Светлая тема"}
+                </button>
+                <form
+                  method="post"
+                  action={`${import.meta.env.BASE_URL}auth/logout`}
+                >
+                  <input type="hidden" name="csrf" value={identity.csrfToken} />
+                  <button type="submit">Выйти</button>
+                </form>
+              </nav>
+            )}
+          </div>
+          <span className="catalog-header-spacer" />
         </header>
       )}
       {error && (
@@ -498,15 +582,15 @@ export function PrivateApp() {
                 {status === "Конфликт версий" && (
                   <MainMenu.Item
                     onSelect={() => {
-                      if (
-                        window.confirm(
+                      setConfirmation({
+                        title:
                           "Отбросить несохранённый черновик и загрузить версию с сервера?",
-                        )
-                      ) {
-                        const id = open.board.id;
-                        clear();
-                        void run(() => openBoard(api, id));
-                      }
+                        action: () => {
+                          const id = open.board.id;
+                          clear();
+                          void run(() => openBoard(api, id));
+                        },
+                      });
                     }}
                   >
                     Загрузить с сервера
@@ -528,8 +612,10 @@ export function PrivateApp() {
                     <a
                       href={`${import.meta.env.BASE_URL}admin`}
                       onClick={(event) => {
-                        if (!mayLeave()) {
+                        if (queue.current?.pending) {
                           event.preventDefault();
+                          const href = event.currentTarget.href;
+                          leaveWhenReady(() => window.location.assign(href));
                         }
                       }}
                     >
@@ -543,6 +629,15 @@ export function PrivateApp() {
               </MainMenu.Group>
               <MainMenu.Separator />
               <MainMenu.DefaultItems.ToggleTheme allowSystemTheme={false} />
+              <MainMenu.ItemCustom>
+                <form
+                  method="post"
+                  action={`${import.meta.env.BASE_URL}auth/logout`}
+                >
+                  <input type="hidden" name="csrf" value={identity.csrfToken} />
+                  <button type="submit">Выйти</button>
+                </form>
+              </MainMenu.ItemCustom>
               <MainMenu.DefaultItems.ChangeCanvasBackground />
             </MainMenu>
           </Excalidraw>
@@ -556,25 +651,18 @@ export function PrivateApp() {
           />
         </div>
       ) : (
-        <main>
-          <h1>Мои доски</h1>
-          <p className="catalog-intro">
-            Ваше пространство для идей и набросков.
-          </p>
+        <main className="catalog">
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              const input = event.currentTarget.elements.namedItem(
-                "boardName",
-              ) as HTMLInputElement;
-              const name = input.value.trim();
+              const name = catalogName.trim();
               if (name.length < 1 || name.length > 120) {
                 setError("Название: от 1 до 120 символов");
                 return;
               }
               void run(async () => {
                 const created = await api.create(name);
-                input.value = "";
+                setCatalogName("");
                 await loadList(api);
                 await openBoard(api, created.id);
               });
@@ -582,11 +670,21 @@ export function PrivateApp() {
           >
             <input
               name="boardName"
+              aria-label="Название новой доски"
+              value={catalogName}
+              onChange={(event) => setCatalogName(event.target.value)}
               maxLength={120}
               placeholder="Название доски"
               required
             />
-            <button disabled={busy}>Создать доску</button>
+            <button
+              className="catalog-icon create-button"
+              aria-label="Создать доску"
+              title="Создать доску"
+              disabled={busy}
+            >
+              {PlusIcon}
+            </button>
           </form>
           {!items.length && (
             <p role="status">Пока нет досок. Создайте первую выше.</p>
@@ -594,50 +692,148 @@ export function PrivateApp() {
           <ul className="board-list">
             {items.map((item) => (
               <li key={item.id}>
-                <span>{item.name}</span>
-                <button
-                  disabled={busy}
-                  onClick={() => void run(() => openBoard(api, item.id))}
-                >
-                  Открыть
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    const name = window
-                      .prompt("Новое название", item.name)
-                      ?.trim();
-                    if (name && name.length <= 120) {
+                {editingId === item.id ? (
+                  <form
+                    className="catalog-rename"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const name = nameDraft.trim();
+                      if (!name || name.length > 120) {
+                        setError("Название: от 1 до 120 символов");
+                        return;
+                      }
+                      if (name === item.name) {
+                        setEditingId(null);
+                        return;
+                      }
                       void run(async () => {
                         await api.patch(item.id, item.revision, { name });
+                        setEditingId(null);
                         await loadList(api);
                       });
-                    }
-                  }}
-                >
-                  Переименовать
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "Удалить доску без возможности восстановления?",
-                      )
-                    ) {
-                      void run(async () => {
-                        await api.remove(item.id, item.revision);
-                        await loadList(api);
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      aria-label={`Новое название: ${item.name}`}
+                      maxLength={120}
+                      value={nameDraft}
+                      onChange={(event) => setNameDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setEditingId(null);
+                        }
+                      }}
+                    />
+                    <button type="submit" disabled={busy}>
+                      Сохранить
+                    </button>
+                    <button type="button" onClick={() => setEditingId(null)}>
+                      Отмена
+                    </button>
+                  </form>
+                ) : (
+                  <span>{item.name}</span>
+                )}
+                <div className="catalog-actions">
+                  <button
+                    className="catalog-icon"
+                    aria-label={`Открыть: ${item.name}`}
+                    title="Открыть"
+                    disabled={busy}
+                    onClick={() => void run(() => openBoard(api, item.id))}
+                  >
+                    {eyeIcon}
+                  </button>
+                  <button
+                    className="catalog-icon"
+                    aria-label={`Переименовать: ${item.name}`}
+                    title="Переименовать"
+                    disabled={busy}
+                    onClick={() => {
+                      setEditingId(item.id);
+                      setNameDraft(item.name);
+                    }}
+                  >
+                    {pencilIcon}
+                  </button>
+                  <button
+                    className="catalog-icon destructive"
+                    aria-label={`Удалить: ${item.name}`}
+                    title="Удалить"
+                    disabled={busy}
+                    onClick={() => {
+                      setConfirmation({
+                        title: `Удалить «${item.name}» без возможности восстановления?`,
+                        action: () =>
+                          void run(async () => {
+                            await api.remove(item.id, item.revision);
+                            await loadList(api);
+                          }),
                       });
-                    }
-                  }}
-                >
-                  Удалить
-                </button>
+                    }}
+                  >
+                    {TrashIcon}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         </main>
+      )}
+      {confirmation && (
+        <div className="private-dialog-backdrop">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="private-confirm-title"
+            className="private-dialog"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setConfirmation(null);
+              }
+              if (event.key === "Tab") {
+                const buttons = event.currentTarget.querySelectorAll("button");
+                const first = buttons[0];
+                const last = buttons[buttons.length - 1];
+                if (
+                  event.shiftKey &&
+                  event.currentTarget.ownerDocument.activeElement === first
+                ) {
+                  event.preventDefault();
+                  last?.focus();
+                } else if (
+                  !event.shiftKey &&
+                  event.currentTarget.ownerDocument.activeElement === last
+                ) {
+                  event.preventDefault();
+                  first?.focus();
+                }
+              }
+            }}
+          >
+            <p id="private-confirm-title">{confirmation.title}</p>
+            <div>
+              <button
+                autoFocus
+                type="button"
+                onClick={() => setConfirmation(null)}
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const action = confirmation.action;
+                  setConfirmation(null);
+                  action();
+                }}
+              >
+                Подтвердить
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
