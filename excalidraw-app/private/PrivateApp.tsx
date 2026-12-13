@@ -466,12 +466,17 @@ export function PrivateApp() {
                   {theme === "light" ? MoonIcon : SunIcon}
                   {theme === "light" ? "Тёмная тема" : "Светлая тема"}
                 </button>
-                <a href={import.meta.env.BASE_URL + "logout"}>Выйти</a>
+                <form
+                  method="post"
+                  action={import.meta.env.BASE_URL + "auth/logout"}
+                >
+                  <input type="hidden" name="csrf" value={identity.csrfToken} />
+                  <button type="submit">Выйти</button>
+                </form>
               </nav>
             )}
           </div>
-          <strong>Мои доски</strong>
-          <button onClick={() => void check()}>Проверить доступ</button>
+          <span className="catalog-header-spacer" />
         </header>
       )}
       {error && (
@@ -623,6 +628,15 @@ export function PrivateApp() {
               </MainMenu.Group>
               <MainMenu.Separator />
               <MainMenu.DefaultItems.ToggleTheme allowSystemTheme={false} />
+              <MainMenu.ItemCustom>
+                <form
+                  method="post"
+                  action={import.meta.env.BASE_URL + "auth/logout"}
+                >
+                  <input type="hidden" name="csrf" value={identity.csrfToken} />
+                  <button type="submit">Выйти</button>
+                </form>
+              </MainMenu.ItemCustom>
               <MainMenu.DefaultItems.ChangeCanvasBackground />
             </MainMenu>
           </Excalidraw>

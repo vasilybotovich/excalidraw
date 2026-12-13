@@ -268,9 +268,15 @@ test.each([390, 1280])("catalog menu and CRUD at %ipx", async (width) => {
   expect(
     screen.getByRole("link", { name: "Заявки: 2" }).getAttribute("href"),
   ).toBe("/admin");
-  expect(screen.getByRole("link", { name: "Выйти" }).getAttribute("href")).toBe(
-    "/logout",
-  );
+  const logout = screen.getByRole("button", { name: "Выйти" });
+  expect(logout.closest("form")?.getAttribute("action")).toBe("/auth/logout");
+  expect(logout.closest("form")?.getAttribute("method")).toBe("post");
+  expect(
+    logout
+      .closest("form")
+      ?.querySelector('input[name="csrf"]')
+      ?.getAttribute("value"),
+  ).toBe("csrf");
   fireEvent.click(screen.getByRole("button", { name: "Тёмная тема" }));
   expect(document.documentElement.dataset.privateTheme).toBe("dark");
   fireEvent.click(toggle);
