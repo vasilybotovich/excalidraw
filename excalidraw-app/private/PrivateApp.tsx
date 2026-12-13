@@ -8,6 +8,15 @@ import {
 } from "react";
 import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
 import { loadLibraryFromBlob } from "@excalidraw/excalidraw/data/blob";
+
+import type {
+  ExcalidrawImperativeAPI,
+  ExcalidrawInitialDataState,
+  BinaryFiles,
+  AppState,
+} from "@excalidraw/excalidraw/types";
+import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
+
 import {
   HamburgerMenuIcon,
   MoonIcon,
@@ -17,14 +26,6 @@ import {
   TrashIcon,
   eyeIcon,
 } from "../../packages/excalidraw/components/icons";
-
-import type {
-  ExcalidrawImperativeAPI,
-  ExcalidrawInitialDataState,
-  BinaryFiles,
-  AppState,
-} from "@excalidraw/excalidraw/types";
-import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
 
 import {
   ApiError,
@@ -451,7 +452,7 @@ export function PrivateApp() {
                   Мои доски
                 </a>
                 {identity.isOwner && (
-                  <a href={import.meta.env.BASE_URL + "admin"}>
+                  <a href={`${import.meta.env.BASE_URL}admin`}>
                     Заявки: {requestCount ?? "—"}
                   </a>
                 )}
@@ -468,7 +469,7 @@ export function PrivateApp() {
                 </button>
                 <form
                   method="post"
-                  action={import.meta.env.BASE_URL + "auth/logout"}
+                  action={`${import.meta.env.BASE_URL}auth/logout`}
                 >
                   <input type="hidden" name="csrf" value={identity.csrfToken} />
                   <button type="submit">Выйти</button>
@@ -631,7 +632,7 @@ export function PrivateApp() {
               <MainMenu.ItemCustom>
                 <form
                   method="post"
-                  action={import.meta.env.BASE_URL + "auth/logout"}
+                  action={`${import.meta.env.BASE_URL}auth/logout`}
                 >
                   <input type="hidden" name="csrf" value={identity.csrfToken} />
                   <button type="submit">Выйти</button>
@@ -714,12 +715,14 @@ export function PrivateApp() {
                   >
                     <input
                       autoFocus
-                      aria-label={"Новое название: " + item.name}
+                      aria-label={`Новое название: ${item.name}`}
                       maxLength={120}
                       value={nameDraft}
                       onChange={(event) => setNameDraft(event.target.value)}
                       onKeyDown={(event) => {
-                        if (event.key === "Escape") setEditingId(null);
+                        if (event.key === "Escape") {
+                          setEditingId(null);
+                        }
                       }}
                     />
                     <button type="submit" disabled={busy}>
@@ -735,7 +738,7 @@ export function PrivateApp() {
                 <div className="catalog-actions">
                   <button
                     className="catalog-icon"
-                    aria-label={"Открыть: " + item.name}
+                    aria-label={`Открыть: ${item.name}`}
                     title="Открыть"
                     disabled={busy}
                     onClick={() => void run(() => openBoard(api, item.id))}
@@ -744,7 +747,7 @@ export function PrivateApp() {
                   </button>
                   <button
                     className="catalog-icon"
-                    aria-label={"Переименовать: " + item.name}
+                    aria-label={`Переименовать: ${item.name}`}
                     title="Переименовать"
                     disabled={busy}
                     onClick={() => {
@@ -756,15 +759,12 @@ export function PrivateApp() {
                   </button>
                   <button
                     className="catalog-icon destructive"
-                    aria-label={"Удалить: " + item.name}
+                    aria-label={`Удалить: ${item.name}`}
                     title="Удалить"
                     disabled={busy}
                     onClick={() => {
                       setConfirmation({
-                        title:
-                          "Удалить «" +
-                          item.name +
-                          "» без возможности восстановления?",
+                        title: `Удалить «${item.name}» без возможности восстановления?`,
                         action: () =>
                           void run(async () => {
                             await api.remove(item.id, item.revision);
@@ -789,7 +789,9 @@ export function PrivateApp() {
             aria-labelledby="private-confirm-title"
             className="private-dialog"
             onKeyDown={(event) => {
-              if (event.key === "Escape") setConfirmation(null);
+              if (event.key === "Escape") {
+                setConfirmation(null);
+              }
               if (event.key === "Tab") {
                 const buttons = event.currentTarget.querySelectorAll("button");
                 const first = buttons[0];

@@ -218,14 +218,17 @@ test.each([390, 1280])("catalog menu and CRUD at %ipx", async (width) => {
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, init });
       const json = (body: unknown) => new Response(JSON.stringify(body));
-      if (url.endsWith("/me"))
+      if (url.endsWith("/me")) {
         return json({
           userId: "owner",
           status: "approved",
           isOwner: true,
           csrfToken: "csrf",
         });
-      if (url.endsWith("/admin/requests")) return json({ items: [], count: 2 });
+      }
+      if (url.endsWith("/admin/requests")) {
+        return json({ items: [], count: 2 });
+      }
       if (url.endsWith("/boards")) {
         if (init?.method === "POST") {
           board = {
@@ -238,7 +241,7 @@ test.each([390, 1280])("catalog menu and CRUD at %ipx", async (width) => {
         }
         return json({ items });
       }
-      if (url.endsWith("/boards/" + id)) {
+      if (url.endsWith(`/boards/${id}`)) {
         if (init?.method === "PATCH") {
           const change = JSON.parse(init.body as string);
           expect(change.expectedRevision).toBe(1);
