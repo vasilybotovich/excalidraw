@@ -184,6 +184,9 @@ button:disabled {
 :root {
   color-scheme: light;
   --private-page: #fff;
+  --private-menu-bg: #f6f6f9;
+  --private-menu-hover: #f1f0ff;
+  --private-menu-border: #f1f0ff;
   --private-surface: #fff;
   --private-ink: #1e1e1e;
   --private-muted: #5b5b66;
@@ -194,6 +197,9 @@ button:disabled {
 :root[data-private-theme="dark"] {
   color-scheme: dark;
   --private-page: #232329;
+  --private-menu-bg: #2e2d39;
+  --private-menu-hover: #363541;
+  --private-menu-border: #2e2d39;
   --private-surface: #232329;
   --private-ink: #f1f1f1;
   --private-muted: #b8b8c2;
@@ -467,11 +473,14 @@ body {
   height: 36px;
   min-height: 36px;
   padding: 8px;
-  border: 0;
+  border: 1px solid var(--private-menu-border);
   border-radius: 8px;
-  background: var(--private-surface);
+  background: var(--private-menu-bg);
   color: var(--private-ink);
-  box-shadow: 0 0 0 1px var(--private-line);
+  box-shadow: none;
+}
+#root > .catalog-header .catalog-menu-toggle:hover {
+  background: var(--private-menu-hover);
 }
 #root > main.catalog {
   margin-top: 68px;
