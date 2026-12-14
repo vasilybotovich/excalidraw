@@ -21,7 +21,6 @@ import {
   HamburgerMenuIcon,
   CloseIcon,
   ExternalLinkIcon,
-  file,
   LibraryIcon,
   LoadIcon,
   RetryIcon,
@@ -541,14 +540,6 @@ export function PrivateApp() {
               <MainMenu.Group title="Мои доски">
                 <MainMenu.ItemCustom className="private-menu-name">
                   {renaming ? (
-                    <span
-                      className="private-menu-board-icon"
-                      aria-hidden="true"
-                    >
-                      {file}
-                    </span>
-                  ) : null}
-                  {renaming ? (
                     <form
                       onSubmit={(event) => {
                         event.preventDefault();
@@ -587,12 +578,6 @@ export function PrivateApp() {
                     </form>
                   ) : (
                     <>
-                      <span
-                        className="private-menu-board-icon"
-                        aria-hidden="true"
-                      >
-                        {file}
-                      </span>
                       <strong title={open.board.name}>{open.board.name}</strong>
                       <button
                         type="button"
@@ -668,8 +653,9 @@ export function PrivateApp() {
                   Каталог библиотек ↗
                 </MainMenu.ItemLink>
                 {identity.isOwner && (
-                  <MainMenu.ItemCustom className="private-menu-status">
+                  <MainMenu.ItemCustom className="private-menu-request-row">
                     <a
+                      className="dropdown-menu-item dropdown-menu-item-base"
                       href={`${import.meta.env.BASE_URL}admin`}
                       onClick={(event) => {
                         if (queue.current?.pending) {
@@ -679,7 +665,15 @@ export function PrivateApp() {
                         }
                       }}
                     >
-                      {usersIcon} Заявки: {requestCount ?? "—"}
+                      <span
+                        className="dropdown-menu-item__icon"
+                        aria-hidden="true"
+                      >
+                        {usersIcon}
+                      </span>
+                      <span className="dropdown-menu-item__text">
+                        Заявки: {requestCount ?? "—"}
+                      </span>
                     </a>
                   </MainMenu.ItemCustom>
                 )}
