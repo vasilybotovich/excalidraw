@@ -128,6 +128,7 @@ test("rename shares board CAS and refuses unsaved edits or conflicting revision"
     ApiError,
   );
   assert.equal(queue.status, "conflict");
+  assert.equal(queue.pending, true);
   assert.equal(queue.board.revision, 6);
   queue.dispose();
 });

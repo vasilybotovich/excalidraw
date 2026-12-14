@@ -19,7 +19,7 @@ export class SaveQueue {
     return this.counter !== this.savedCounter;
   }
   get pending() {
-    return this.dirty || this.busy;
+    return this.dirty || this.busy || this.conflicted;
   }
   change(scene: Scene) {
     if (this.stopped) {
