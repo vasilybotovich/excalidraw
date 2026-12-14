@@ -39,6 +39,10 @@ export class DrawApi {
       method,
       credentials: "same-origin",
       cache: "no-store",
+      // A stalled PATCH/upload must not leave the save indicator spinning forever.
+      // Retrying an uncertain PATCH retains expectedRevision (CAS), so a late
+      // server commit becomes a visible 409 instead of silently overwriting.
+      signal: AbortSignal.timeout(20_000),
       headers: {
         ...(method !== "GET" ? { "X-Draw-CSRF": this.identity.csrfToken } : {}),
         ...(body !== undefined

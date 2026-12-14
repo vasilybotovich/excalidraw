@@ -18,7 +18,7 @@ input {
 button {
   cursor: pointer;
 }
-#root > header {
+#root > .catalog-header {
   box-sizing: border-box;
   min-height: 54px;
   padding: 8px 14px;
@@ -30,7 +30,7 @@ button {
   position: relative;
   z-index: 10;
 }
-#root > header strong {
+#root > .catalog-header strong {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -82,7 +82,7 @@ button:disabled {
   border-radius: 10px;
 }
 #root > main button,
-#root > header button {
+#root > .catalog-header button {
   min-height: 38px;
   padding: 6px 12px;
   border: 1px solid #dfe3eb;
@@ -101,16 +101,16 @@ button:disabled {
   padding: 12px;
 }
 @media (max-width: 700px) {
-  #root > header {
+  #root > .catalog-header {
     flex-wrap: wrap;
     gap: 6px;
     padding: 8px;
   }
-  #root > header strong {
+  #root > .catalog-header strong {
     flex: 1 1 100%;
     white-space: nowrap;
   }
-  #root > header button {
+  #root > .catalog-header button {
     font-size: 12px;
     white-space: nowrap;
   }
@@ -183,7 +183,7 @@ button:disabled {
 /* Catalog shell shares the editor's violet accent and follows its theme. */
 :root {
   color-scheme: light;
-  --private-page: #f8f8f8;
+  --private-page: #fff;
   --private-surface: #fff;
   --private-ink: #1e1e1e;
   --private-muted: #5b5b66;
@@ -193,7 +193,7 @@ button:disabled {
 }
 :root[data-private-theme="dark"] {
   color-scheme: dark;
-  --private-page: #121212;
+  --private-page: #232329;
   --private-surface: #232329;
   --private-ink: #f1f1f1;
   --private-muted: #b8b8c2;
@@ -207,7 +207,7 @@ body {
   color: var(--private-ink);
   font-family: "Assistant", "Segoe UI", system-ui, sans-serif;
 }
-#root > header {
+#root > .catalog-header {
   background: var(--private-surface);
   border-color: var(--private-line);
 }
@@ -252,7 +252,7 @@ body {
   border-color: var(--private-line);
 }
 #root > main button,
-#root > header button {
+#root > .catalog-header button {
   background: var(--private-surface);
   color: var(--private-accent);
   border-color: var(--private-line);
@@ -297,7 +297,7 @@ body {
   position: relative;
   flex: none;
 }
-#root > header .catalog-menu-toggle,
+#root > .catalog-header .catalog-menu-toggle,
 #root > main .catalog-icon {
   display: inline-flex;
   align-items: center;
@@ -351,7 +351,7 @@ body {
   border-radius: 10px;
   box-shadow: 0 8px 26px #0002;
 }
-#root > header .catalog-menu :is(a, button) {
+#root > .catalog-header .catalog-menu :is(a, button) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -450,4 +450,102 @@ body {
   #root > main.catalog .catalog-rename {
     flex-wrap: wrap;
   }
+}
+
+/* Catalog menu occupies the editor's top-left workspace position, without a header bar. */
+#root > .catalog-header {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 20;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+#root > .catalog-header .catalog-menu-toggle {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--private-surface);
+  color: var(--private-ink);
+  box-shadow: 0 0 0 1px var(--private-line);
+}
+#root > main.catalog {
+  margin-top: 68px;
+}
+#root > main.catalog .catalog-rename button.rename-control {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 8px;
+  background: var(--private-surface);
+  color: var(--private-ink);
+  border: 1px solid var(--private-line);
+}
+.private-menu-name button svg,
+.private-menu-board-icon svg,
+.private-menu-status svg {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+.private-menu-board-icon {
+  display: inline-flex;
+  flex: none;
+}
+.private-menu-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Status lives on the existing menu trigger, not on the canvas or its tools. */
+.editor[data-save-state="pending"] .main-menu-trigger::after,
+.editor[data-save-state="failed"] .main-menu-trigger::after,
+.editor[data-save-state="conflict"] .main-menu-trigger::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--color-primary);
+  pointer-events: none;
+}
+.editor[data-save-state="pending"] .main-menu-trigger::after {
+  border-top-color: transparent;
+  animation: private-save-spin 0.8s linear infinite;
+}
+.editor[data-save-state="failed"] .main-menu-trigger::after,
+.editor[data-save-state="conflict"] .main-menu-trigger::after {
+  background: #c74748;
+  border-color: #c74748;
+}
+@keyframes private-save-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor[data-save-state="pending"] .main-menu-trigger::after {
+    animation: none;
+  }
+}
+.editor .main-menu-trigger {
+  position: relative;
+}
+
+.private-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

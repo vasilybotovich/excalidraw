@@ -44,7 +44,34 @@ test("CAS uses current revision and follows changes during an in-flight save", a
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(revisions, [1, 2]);
   assert.equal(queue.board.revision, 3);
-  assert.equal(queue.status, "Сохранено");
+  assert.equal(queue.status, "idle");
+  queue.dispose();
+});
+test("pending appears before request, disappears only after server ack", async () => {
+  const statuses: string[] = [];
+  let release!: () => void;
+  const ack = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const queue = new SaveQueue(
+    board(1),
+    async (revision) => {
+      await ack;
+      return board(revision + 1);
+    },
+    (status) => statuses.push(status),
+  );
+  assert.equal(queue.status, "idle");
+  queue.change(scene);
+  assert.equal(queue.status, "pending");
+  const request = queue.flush();
+  assert.equal(queue.status, "pending");
+  assert.equal(queue.pending, true);
+  release();
+  await request;
+  assert.equal(queue.status, "idle");
+  assert.equal(queue.pending, false);
+  assert.deepEqual(statuses, ["pending", "pending", "idle"]);
   queue.dispose();
 });
 test("409 freezes CAS and keeps unsaved revision", async () => {
@@ -62,10 +89,10 @@ test("409 freezes CAS and keeps unsaved revision", async () => {
   await queue.flush();
   assert.equal(calls, 1);
   assert.equal(queue.board.revision, 1);
-  assert.equal(queue.status, "Конфликт версий");
+  assert.equal(queue.status, "conflict");
   assert.equal(queue.dirty, true);
   queue.change({ ...scene, elements: [{ id: "later" }] });
-  assert.equal(queue.status, "Конфликт версий");
+  assert.equal(queue.status, "conflict");
   await queue.flush();
   assert.equal(calls, 1);
   queue.dispose();
@@ -100,7 +127,7 @@ test("rename shares board CAS and refuses unsaved edits or conflicting revision"
     }),
     ApiError,
   );
-  assert.equal(queue.status, "Конфликт версий");
+  assert.equal(queue.status, "conflict");
   assert.equal(queue.board.revision, 6);
   queue.dispose();
 });
@@ -119,9 +146,11 @@ test("network failure retains draft and revision for explicit retry", async () =
   );
   queue.change(scene);
   await queue.flush();
-  assert.equal(queue.status, "Не сохранено");
+  assert.equal(queue.status, "failed");
   assert.equal(queue.board.revision, 1);
+  assert.equal(queue.pending, true);
   await queue.flush();
+  assert.equal(queue.status, "idle");
   assert.equal(queue.board.revision, 2);
   queue.dispose();
 });

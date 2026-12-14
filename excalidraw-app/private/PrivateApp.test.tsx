@@ -296,11 +296,33 @@ test.each([390, 1280])("catalog menu and CRUD at %ipx", async (width) => {
   fireEvent.click(
     screen.getByRole("button", { name: "Переименовать: Первый" }),
   );
+  fireEvent.keyDown(
+    screen.getByRole("textbox", { name: "Новое название: Первый" }),
+    { key: "Escape" },
+  );
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Переименовать: Первый" }),
+    ),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Переименовать: Первый" }),
+  );
   fireEvent.change(
     screen.getByRole("textbox", { name: "Новое название: Первый" }),
     { target: { value: "Второй" } },
   );
-  fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  expect(
+    screen
+      .getByRole("button", { name: "Отменить переименование" })
+      .querySelector("svg"),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("button", { name: "Сохранить название" })
+      .querySelector("svg"),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить название" }));
   await screen.findByText("Второй");
   fireEvent.click(screen.getByRole("button", { name: "Удалить: Второй" }));
   expect(screen.getByRole("alertdialog").textContent).toContain("Второй");
@@ -389,14 +411,26 @@ test("inline rename updates the same board with CAS; requests only for owner", a
     key: "Escape",
   });
   expect(screen.queryByRole("textbox", { name: "Название доски" })).toBeNull();
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Переименовать доску" }),
+    ),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Переименовать доску" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Название доски" }), {
     target: { value: " Новое имя " },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  expect(
+    screen
+      .getByRole("button", { name: "Сохранить название" })
+      .querySelector("svg"),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Сохранить название" }));
   await screen.findByText("Новое имя");
   expect(calls.filter(({ init }) => init?.method === "PATCH")).toHaveLength(1);
+  expect(screen.queryByText("Сохранено")).toBeNull();
   fireEvent.click(screen.getByText("Изменить сцену"));
+  expect(screen.getByRole("status").textContent).toBe("Сохранение…");
   fireEvent.click(screen.getByText("К списку досок"));
   expect(screen.getByRole("alertdialog")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
