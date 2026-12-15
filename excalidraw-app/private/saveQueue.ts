@@ -1,9 +1,5 @@
 import { ApiError, type Board, type Scene } from "./api";
-export type SaveStatus =
-  | "Сохранено"
-  | "Сохранение…"
-  | "Не сохранено"
-  | "Конфликт версий";
+export type SaveStatus = "idle" | "pending" | "failed" | "conflict";
 /** Single writer; the most recent in-memory snapshot wins, but never overwrites a 409. */
 export class SaveQueue {
   private latest: Scene | null = null;
@@ -13,7 +9,7 @@ export class SaveQueue {
   private conflicted = false;
   private counter = 0;
   private savedCounter = 0;
-  status: SaveStatus = "Сохранено";
+  status: SaveStatus = "idle";
   constructor(
     public board: Board,
     private patch: (revision: number, scene: Scene) => Promise<Board>,
@@ -23,7 +19,7 @@ export class SaveQueue {
     return this.counter !== this.savedCounter;
   }
   get pending() {
-    return this.dirty || this.busy;
+    return this.dirty || this.busy || this.conflicted;
   }
   change(scene: Scene) {
     if (this.stopped) {
@@ -34,7 +30,7 @@ export class SaveQueue {
     if (this.conflicted) {
       return; // keep editing the in-memory draft, never retry a conflicted revision
     }
-    this.setStatus("Не сохранено");
+    this.setStatus("pending");
     if (this.timer) {
       clearTimeout(this.timer);
     }
@@ -60,7 +56,7 @@ export class SaveQueue {
     const version = this.counter;
     this.busy = true;
     let succeeded = false;
-    this.setStatus("Сохранение…");
+    this.setStatus("pending");
     try {
       const board = await this.patch(this.board.revision, scene);
       if (this.stopped) {
@@ -71,9 +67,9 @@ export class SaveQueue {
       succeeded = true;
       if (version === this.counter) {
         this.latest = null;
-        this.setStatus("Сохранено");
+        this.setStatus("idle");
       } else {
-        this.setStatus("Не сохранено");
+        this.setStatus("pending");
       }
     } catch (error) {
       if (this.stopped) {
@@ -81,9 +77,9 @@ export class SaveQueue {
       }
       if (error instanceof ApiError && error.status === 409) {
         this.conflicted = true;
-        this.setStatus("Конфликт версий");
+        this.setStatus("conflict");
       } else {
-        this.setStatus("Не сохранено");
+        this.setStatus("failed");
       }
     } finally {
       this.busy = false;
@@ -116,7 +112,7 @@ export class SaveQueue {
     } catch (error) {
       if (!this.stopped && error instanceof ApiError && error.status === 409) {
         this.conflicted = true;
-        this.setStatus("Конфликт версий");
+        this.setStatus("conflict");
       }
       throw error;
     } finally {

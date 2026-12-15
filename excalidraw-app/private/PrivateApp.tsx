@@ -19,6 +19,14 @@ import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
 
 import {
   HamburgerMenuIcon,
+  CloseIcon,
+  ExternalLinkIcon,
+  LibraryIcon,
+  LoadIcon,
+  RetryIcon,
+  save,
+  warning,
+  usersIcon,
   MoonIcon,
   PlusIcon,
   pencilIcon,
@@ -96,7 +104,7 @@ export function PrivateApp() {
   const [open, setOpen] = useState<OpenBoard | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [status, setStatus] = useState<SaveStatus>("Сохранено");
+  const [status, setStatus] = useState<SaveStatus>("idle");
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [requestCount, setRequestCount] = useState<number | null>(null);
@@ -108,6 +116,16 @@ export function PrivateApp() {
     action: () => void;
   } | null>(null);
   const menuButton = useRef<HTMLButtonElement | null>(null);
+  const boardRenameTrigger = useRef<HTMLButtonElement | null>(null);
+  const catalogRenameTrigger = useRef<HTMLButtonElement | null>(null);
+  const cancelBoardRename = () => {
+    setRenaming(false);
+    setTimeout(() => boardRenameTrigger.current?.focus(), 0);
+  };
+  const cancelCatalogRename = () => {
+    setEditingId(null);
+    setTimeout(() => catalogRenameTrigger.current?.focus(), 0);
+  };
   const libraryInput = useRef<HTMLInputElement | null>(null);
   const editor = useRef<ExcalidrawImperativeAPI | null>(null);
   const queue = useRef<SaveQueue | null>(null);
@@ -133,7 +151,7 @@ export function PrivateApp() {
     firstChange.current = false;
     setOpen(null);
     setItems([]);
-    setStatus("Сохранено");
+    setStatus("idle");
     setRenaming(false);
     setMenuOpen(false);
     setEditingId(null);
@@ -336,6 +354,7 @@ export function PrivateApp() {
       if (current === generation.current && queue.current === save) {
         setOpen((previous) => (previous ? { ...previous, board } : previous));
         setRenaming(false);
+        setTimeout(() => boardRenameTrigger.current?.focus(), 0);
       }
     } catch (e) {
       if (current === generation.current) {
@@ -414,12 +433,12 @@ export function PrivateApp() {
   return (
     <>
       {!open && (
-        <header className="catalog-header">
+        <div className="catalog-header">
           <div className="catalog-menu-wrap">
             <button
               ref={menuButton}
               type="button"
-              className="catalog-menu-toggle"
+              className="catalog-menu-toggle dropdown-menu-button main-menu-trigger"
               aria-label="Открыть меню"
               title="Меню"
               aria-expanded={menuOpen}
@@ -477,8 +496,7 @@ export function PrivateApp() {
               </nav>
             )}
           </div>
-          <span className="catalog-header-spacer" />
-        </header>
+        </div>
       )}
       {error && (
         <p role="alert" className="error">
@@ -486,7 +504,7 @@ export function PrivateApp() {
         </p>
       )}
       {open ? (
-        <div className="editor" key={open.board.id}>
+        <div className="editor" key={open.board.id} data-save-state={status}>
           <Excalidraw
             langCode="ru-RU"
             theme={theme}
@@ -537,15 +555,25 @@ export function PrivateApp() {
                         onKeyDown={(event) => {
                           if (event.key === "Escape") {
                             event.stopPropagation();
-                            setRenaming(false);
+                            cancelBoardRename();
                           }
                         }}
                       />
-                      <button type="submit" disabled={busy}>
-                        Сохранить
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        aria-label="Сохранить название"
+                        title="Сохранить"
+                      >
+                        {save}
                       </button>
-                      <button type="button" onClick={() => setRenaming(false)}>
-                        Отмена
+                      <button
+                        type="button"
+                        aria-label="Отменить переименование"
+                        title="Отмена"
+                        onClick={cancelBoardRename}
+                      >
+                        {CloseIcon}
                       </button>
                     </form>
                   ) : (
@@ -553,6 +581,7 @@ export function PrivateApp() {
                       <strong title={open.board.name}>{open.board.name}</strong>
                       <button
                         type="button"
+                        ref={boardRenameTrigger}
                         aria-label="Переименовать доску"
                         onClick={() => {
                           setNameDraft(
@@ -561,26 +590,36 @@ export function PrivateApp() {
                           setRenaming(true);
                         }}
                       >
-                        ✎
+                        {pencilIcon}
                       </button>
                     </>
                   )}
                 </MainMenu.ItemCustom>
-                <MainMenu.ItemCustom className="private-menu-status">
-                  <span
-                    role="status"
-                    className={status === "Сохранено" ? "" : "warning"}
+                {status !== "idle" && (
+                  <MainMenu.ItemCustom className="private-menu-status">
+                    <span
+                      role="status"
+                      className={status === "pending" ? "" : "warning"}
+                    >
+                      {status === "pending"
+                        ? "Сохранение…"
+                        : status === "conflict"
+                        ? "Конфликт версий — изменения не сохранены"
+                        : "Не сохранено"}
+                    </span>
+                  </MainMenu.ItemCustom>
+                )}
+                {status === "failed" && (
+                  <MainMenu.Item
+                    icon={RetryIcon}
+                    onSelect={() => void queue.current?.flush()}
                   >
-                    {status}
-                  </span>
-                </MainMenu.ItemCustom>
-                {status === "Не сохранено" && (
-                  <MainMenu.Item onSelect={() => void queue.current?.flush()}>
                     Повторить сохранение
                   </MainMenu.Item>
                 )}
-                {status === "Конфликт версий" && (
+                {status === "conflict" && (
                   <MainMenu.Item
+                    icon={warning}
                     onSelect={() => {
                       setConfirmation({
                         title:
@@ -596,11 +635,17 @@ export function PrivateApp() {
                     Загрузить с сервера
                   </MainMenu.Item>
                 )}
-                <MainMenu.Item onSelect={back}>К списку досок</MainMenu.Item>
-                <MainMenu.Item onSelect={() => libraryInput.current?.click()}>
+                <MainMenu.Item icon={LoadIcon} onSelect={back}>
+                  К списку досок
+                </MainMenu.Item>
+                <MainMenu.Item
+                  icon={LibraryIcon}
+                  onSelect={() => libraryInput.current?.click()}
+                >
                   Импорт .excalidrawlib
                 </MainMenu.Item>
                 <MainMenu.ItemLink
+                  icon={ExternalLinkIcon}
                   href="https://libraries.excalidraw.com/"
                   rel="noreferrer"
                   referrerPolicy="no-referrer"
@@ -608,8 +653,9 @@ export function PrivateApp() {
                   Каталог библиотек ↗
                 </MainMenu.ItemLink>
                 {identity.isOwner && (
-                  <MainMenu.ItemCustom className="private-menu-status">
+                  <MainMenu.ItemCustom className="private-menu-request-row">
                     <a
+                      className="dropdown-menu-item dropdown-menu-item-base"
                       href={`${import.meta.env.BASE_URL}admin`}
                       onClick={(event) => {
                         if (queue.current?.pending) {
@@ -619,11 +665,19 @@ export function PrivateApp() {
                         }
                       }}
                     >
-                      Заявки: {requestCount ?? "—"}
+                      <span
+                        className="dropdown-menu-item__icon"
+                        aria-hidden="true"
+                      >
+                        {usersIcon}
+                      </span>
+                      <span className="dropdown-menu-item__text">
+                        Заявки: {requestCount ?? "—"}
+                      </span>
                     </a>
                   </MainMenu.ItemCustom>
                 )}
-                <MainMenu.Item onSelect={() => void check()}>
+                <MainMenu.Item icon={RetryIcon} onSelect={() => void check()}>
                   Проверить доступ
                 </MainMenu.Item>
               </MainMenu.Group>
@@ -641,6 +695,19 @@ export function PrivateApp() {
               <MainMenu.DefaultItems.ChangeCanvasBackground />
             </MainMenu>
           </Excalidraw>
+          <span
+            className="private-sr-only"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {status === "pending"
+              ? "Сохранение…"
+              : status === "failed"
+              ? "Изменения не сохранены. Откройте меню для повтора."
+              : status === "conflict"
+              ? "Конфликт версий. Изменения не сохранены."
+              : ""}
+          </span>
           <input
             ref={libraryInput}
             className="private-library-input"
@@ -710,6 +777,10 @@ export function PrivateApp() {
                         await api.patch(item.id, item.revision, { name });
                         setEditingId(null);
                         await loadList(api);
+                        setTimeout(
+                          () => catalogRenameTrigger.current?.focus(),
+                          0,
+                        );
                       });
                     }}
                   >
@@ -721,15 +792,27 @@ export function PrivateApp() {
                       onChange={(event) => setNameDraft(event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key === "Escape") {
-                          setEditingId(null);
+                          cancelCatalogRename();
                         }
                       }}
                     />
-                    <button type="submit" disabled={busy}>
-                      Сохранить
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      aria-label="Сохранить название"
+                      title="Сохранить"
+                      className="catalog-icon rename-control"
+                    >
+                      {save}
                     </button>
-                    <button type="button" onClick={() => setEditingId(null)}>
-                      Отмена
+                    <button
+                      type="button"
+                      aria-label="Отменить переименование"
+                      title="Отмена"
+                      className="catalog-icon rename-control"
+                      onClick={cancelCatalogRename}
+                    >
+                      {CloseIcon}
                     </button>
                   </form>
                 ) : (
@@ -750,7 +833,8 @@ export function PrivateApp() {
                     aria-label={`Переименовать: ${item.name}`}
                     title="Переименовать"
                     disabled={busy}
-                    onClick={() => {
+                    onClick={(event) => {
+                      catalogRenameTrigger.current = event.currentTarget;
                       setEditingId(item.id);
                       setNameDraft(item.name);
                     }}
